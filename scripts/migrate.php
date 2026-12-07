@@ -72,13 +72,18 @@ try {
         out($exists ? "table ok: {$t}" : "table MISSING: {$t}");
     }
 
+    seedSituations($pdo);
+    seedPackCards($pdo);
+    BotStats::syncCatalog($pdo);
+    out('bots catalog: ' . tableCount($pdo, 'bots'));
+
     $users = tableCount($pdo, 'users');
     $sit = tableCount($pdo, 'situation_cards');
     $cards = tableCount($pdo, 'association_cards');
     out("counts: users={$users} situations={$sit} association_cards={$cards}");
 
-    if ($sit === 0 || $cards < 100) {
-        out('HINT: situations/cards empty or thin — login/VK already ok; cards seed later via dump/install.');
+    if ($cards < 100) {
+        out('WARN: association_cards still thin — check data/packs.json on server');
     }
 
     out('DONE');
@@ -98,4 +103,92 @@ function tableCount(PDO $pdo, string $table): int
     } catch (Throwable) {
         return -1;
     }
+}
+
+function seedSituations(PDO $pdo): void
+{
+    $sit = tableCount($pdo, 'situation_cards');
+    if ($sit > 0) {
+        out("situations already: {$sit}");
+        return;
+    }
+    $situations = [
+        'Когда ударился мизинцем о ножку кровати',
+        'Когда на большой тусе выходишь на балкон и начинаешь разговаривать с малознакомым чуваком',
+        'Когда пятница 13-е, а ты уже в ресторане',
+        'Когда ЦБ поднимает ключевую ставку, а ты поднимаешь бокал',
+        'Когда коллега говорит «это на 5 минут»',
+        'Когда пароль от Wi-Fi — дата рождения директора',
+        'Когда в чат кидают «надо созвониться» без темы',
+        'Когда кот сел в кейс с реквизитом и не отдаёт',
+        'Когда вексель обещал вернуть «после зарплаты»',
+        'Когда все делают вид, что поняли ситуацию',
+        'Когда твоя карта на стенде, а друзья делают вид, что не знают',
+        'Когда золотых больше, чем здравого смысла',
+        'Когда синие смотрят на стеклышек с жалостью и завистью одновременно',
+        'Когда хост сказал «последний тур» уже третий раз',
+        'Когда номер 14 кажется элитой, а 13 так и не выдали',
+        'Когда ассоциация очевидна только тебе',
+        'Когда в гроссбух не записали, и сделка внезапно не существует',
+        'Когда команда из трёх собирается за 4 секунды до конца таймера',
+        'Когда банк выдаёт монеты с лицом человека, который знает про 100 рублей',
+        'Когда департамент странных синих дел открывает сверхурочную смену',
+        'Когда в чат кинули голосовуху на 4 минуты, а ты в метро без наушников',
+        'Когда все кладут карту «метро», потому что так написано на стикере',
+        'Когда белые идут по часовой, а красные уже забыли протокол',
+        'Когда рейтинг трат важнее победы в ассоциации',
+        'Когда староверы ещё читают ситуацию, а махинаторы уже заняли у банка',
+        'Когда QR на салфетке размазался соусом',
+        'Когда удалённый игрок комментирует стол громче тех, кто за ним сидит',
+        'Когда гомункул на бирке смотрит прямо в душу',
+        'Когда «урок финансовой грамотности» закончился минусом в профиле',
+        'Когда закрытие катки совпало с заседанием ЦБ',
+    ];
+    $ins = $pdo->prepare('INSERT INTO situation_cards (body) VALUES (?)');
+    foreach ($situations as $t) {
+        $ins->execute([$t]);
+    }
+    out('seeded situations: ' . count($situations));
+}
+
+function seedPackCards(PDO $pdo): void
+{
+    $packCount = (int)$pdo->query('SELECT COUNT(*) FROM association_cards WHERE pack_id IS NOT NULL')->fetchColumn();
+    if ($packCount >= 288) {
+        out("pack cards already: {$packCount}");
+        return;
+    }
+    $packsPath = dirname(__DIR__) . '/data/packs.json';
+    if (!is_file($packsPath)) {
+        out('WARN: data/packs.json missing');
+        return;
+    }
+    $packsJson = json_decode((string)file_get_contents($packsPath), true);
+    if (empty($packsJson['packs']) || !is_array($packsJson['packs'])) {
+        out('WARN: packs.json empty');
+        return;
+    }
+
+    $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
+    $pdo->exec('DELETE FROM bets');
+    $pdo->exec('DELETE FROM board_slots');
+    $pdo->exec('DELETE FROM player_cards');
+    $pdo->exec('DELETE FROM association_cards');
+    $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
+
+    $ins = $pdo->prepare(
+        'INSERT INTO association_cards (title, body, pack_id, art_id, image_path) VALUES (?,?,?,?,?)'
+    );
+    $n = 0;
+    foreach ($packsJson['packs'] as $pack) {
+        $pid = (string)$pack['id'];
+        foreach ($pack['cards'] as $c) {
+            $art = (string)$c['id'];
+            $img = "/assets/packs/{$pid}/{$art}.jpg";
+            $body = (string)($c['scene'] ?? $c['title']);
+            $ins->execute([(string)$c['title'], $body, $pid, $art, $img]);
+            $n++;
+        }
+    }
+    out("seeded pack cards: {$n}");
 }
