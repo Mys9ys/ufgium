@@ -35,11 +35,13 @@ try {
         $auth->vkStartRedirect();
     }
     if ($method === 'GET' && $path === 'auth/vk/callback') {
-        $auth->vkCallback(
-            isset($_GET['code']) ? (string)$_GET['code'] : null,
-            isset($_GET['state']) ? (string)$_GET['state'] : null,
-            isset($_GET['error']) ? (string)$_GET['error'] : null
-        );
+        $q = [];
+        foreach ($_GET as $k => $v) {
+            if (is_string($k) && is_string($v)) {
+                $q[$k] = $v;
+            }
+        }
+        $auth->vkCallback($q);
     }
 
     header('Content-Type: application/json; charset=utf-8');

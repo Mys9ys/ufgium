@@ -17,10 +17,12 @@ return [
     ],
     'app' => [
         'app_url' => 'https://ufgium.ru',
-        /** ID приложения VK (тип «Веб-сайт» / VK ID). */
+        /** ID приложения VK ID (кабинет id.vk.ru). */
         'vk_app_id' => 0,
-        /** Защищённый ключ приложения VK. */
+        /** Защищённый ключ (legacy; для VK ID обычно не нужен). */
         'vk_secure_key' => 'CHANGE_ME',
+        /** Сервисный ключ доступа — для обмена code→token у конфиденциальных приложений. */
+        'vk_service_token' => 'CHANGE_ME',
         /** Одноразовый ключ для https://ufgium.ru/scripts/migrate.php?key=... */
         'migrate_key' => 'CHANGE_ME',
     ],

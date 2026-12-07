@@ -174,33 +174,40 @@ final class Auth
 
     public function vkConfigured(): bool
     {
-        $id = (int)($this->cfg['vk_app_id'] ?? 0);
-        $secret = (string)($this->cfg['vk_secure_key'] ?? '');
-        return $id > 0 && $secret !== '' && $secret !== 'CHANGE_ME';
+        return (int)($this->cfg['vk_app_id'] ?? 0) > 0;
     }
 
     public function vkStartRedirect(): void
     {
         if (!$this->vkConfigured()) {
-            throw new RuntimeException('VK ID не настроен (vk_app_id / vk_secure_key)');
+            throw new RuntimeException('VK ID не настроен (vk_app_id)');
         }
+        // state ≥ 32 символов; PKCE обязателен для приложений из кабинета VK ID.
         $state = bin2hex(random_bytes(16));
+        $verifier = $this->vkPkceVerifier();
+        $challenge = $this->vkPkceChallenge($verifier);
         $_SESSION['vk_oauth_state'] = $state;
+        $_SESSION['vk_code_verifier'] = $verifier;
         $params = http_build_query([
-            'client_id' => (int)$this->cfg['vk_app_id'],
-            'display' => 'page',
-            'redirect_uri' => $this->vkRedirectUri(),
-            'scope' => 'email',
             'response_type' => 'code',
-            'v' => '5.199',
+            'client_id' => (int)$this->cfg['vk_app_id'],
+            'redirect_uri' => $this->vkRedirectUri(),
             'state' => $state,
+            'code_challenge' => $challenge,
+            'code_challenge_method' => 'S256',
+            'scope' => 'email',
         ]);
-        header('Location: https://oauth.vk.com/authorize?' . $params);
+        header('Location: https://id.vk.ru/authorize?' . $params);
         exit;
     }
 
-    /** Callback после VK: логин и редирект на сайт. */
-    public function vkCallback(?string $code, ?string $state, ?string $error = null): void
+    /**
+     * Callback после VK ID.
+     * Query: code, state, device_id — или payload={json}.
+     *
+     * @param array<string,string> $query
+     */
+    public function vkCallback(array $query): void
     {
         $appUrl = rtrim((string)($this->cfg['app_url'] ?? ''), '/');
         if ($appUrl === '') {
@@ -210,27 +217,49 @@ final class Auth
             header('Location: ' . $appUrl . '/?auth_error=' . rawurlencode($msg));
             exit;
         };
-        if ($error) {
+
+        if (!empty($query['payload'])) {
+            $payload = json_decode(urldecode($query['payload']), true);
+            if (is_array($payload)) {
+                foreach (['code', 'state', 'device_id', 'type', 'error'] as $k) {
+                    if (isset($payload[$k]) && !isset($query[$k])) {
+                        $query[$k] = (string)$payload[$k];
+                    }
+                }
+            }
+        }
+
+        if (!empty($query['error'])) {
             $fail('Вход через VK отменён');
         }
-        if (!$code) {
+        $code = isset($query['code']) ? (string)$query['code'] : '';
+        $state = isset($query['state']) ? (string)$query['state'] : '';
+        $deviceId = isset($query['device_id']) ? (string)$query['device_id'] : '';
+        if ($code === '') {
             $fail('Нет кода VK');
         }
         $expect = (string)($_SESSION['vk_oauth_state'] ?? '');
-        unset($_SESSION['vk_oauth_state']);
-        if ($expect === '' || !hash_equals($expect, (string)$state)) {
+        $verifier = (string)($_SESSION['vk_code_verifier'] ?? '');
+        unset($_SESSION['vk_oauth_state'], $_SESSION['vk_code_verifier']);
+        if ($expect === '' || $verifier === '' || !hash_equals($expect, $state)) {
             $fail('Сессия VK устарела — попробуй ещё раз');
         }
+        if ($deviceId === '') {
+            $fail('VK не вернул device_id');
+        }
         try {
-            $token = $this->vkExchangeCode($code);
+            $token = $this->vkExchangeCode($code, $verifier, $deviceId, $state);
             $vkId = (int)($token['user_id'] ?? 0);
-            if ($vkId < 1) {
-                throw new RuntimeException('VK не вернул user_id');
+            $access = (string)($token['access_token'] ?? '');
+            if ($vkId < 1 || $access === '') {
+                throw new RuntimeException('VK не вернул user_id/token');
             }
-            $profile = $this->vkFetchUser($vkId, (string)$token['access_token']);
+            $profile = $this->vkFetchUser($access);
             $email = null;
             if (!empty($token['email'])) {
                 $email = $this->normalizeEmail((string)$token['email']);
+            } elseif (!empty($profile['email'])) {
+                $email = $this->normalizeEmail((string)$profile['email']);
             }
             $name = $this->cleanName(
                 trim(($profile['first_name'] ?? '') . ' ' . ($profile['last_name'] ?? ''))
@@ -292,61 +321,96 @@ final class Auth
     }
 
     /** @return array<string,mixed> */
-    private function vkExchangeCode(string $code): array
+    private function vkExchangeCode(string $code, string $verifier, string $deviceId, string $state): array
     {
-        $url = 'https://oauth.vk.com/access_token?' . http_build_query([
-            'client_id' => (int)$this->cfg['vk_app_id'],
-            'client_secret' => (string)$this->cfg['vk_secure_key'],
-            'redirect_uri' => $this->vkRedirectUri(),
+        $fields = [
+            'grant_type' => 'authorization_code',
             'code' => $code,
-        ]);
-        $raw = $this->httpGet($url);
+            'code_verifier' => $verifier,
+            'client_id' => (string)(int)$this->cfg['vk_app_id'],
+            'device_id' => $deviceId,
+            'redirect_uri' => $this->vkRedirectUri(),
+            'state' => $state,
+        ];
+        // Конфиденциальные приложения VK ID: сервисный ключ (не «защищённый»).
+        $service = (string)($this->cfg['vk_service_token'] ?? '');
+        if ($service === '' || $service === 'CHANGE_ME') {
+            $service = (string)($this->cfg['vk_secure_key'] ?? '');
+        }
+        if ($service !== '' && $service !== 'CHANGE_ME') {
+            $fields['service_token'] = $service;
+        }
+        $raw = $this->httpPost('https://id.vk.ru/oauth2/auth', $fields);
         $data = json_decode($raw, true);
         if (!is_array($data) || empty($data['access_token'])) {
-            $msg = is_array($data) ? (string)($data['error_description'] ?? $data['error'] ?? 'token error') : 'token error';
+            $msg = is_array($data) ? (string)($data['error_description'] ?? $data['error'] ?? $raw) : $raw;
             throw new RuntimeException('VK token: ' . $msg);
         }
         return $data;
     }
 
     /** @return array<string,mixed> */
-    private function vkFetchUser(int $vkId, string $accessToken): array
+    private function vkFetchUser(string $accessToken): array
     {
-        $url = 'https://api.vk.com/method/users.get?' . http_build_query([
-            'user_ids' => $vkId,
-            'fields' => 'photo_100',
+        $raw = $this->httpPost('https://id.vk.ru/oauth2/user_info', [
             'access_token' => $accessToken,
-            'v' => '5.199',
+            'client_id' => (string)(int)$this->cfg['vk_app_id'],
         ]);
-        $raw = $this->httpGet($url);
         $data = json_decode($raw, true);
-        $u = $data['response'][0] ?? null;
+        $u = is_array($data) ? ($data['user'] ?? null) : null;
         return is_array($u) ? $u : [];
     }
 
-    private function httpGet(string $url): string
+    private function vkPkceVerifier(): string
     {
+        $alphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_';
+        $out = '';
+        for ($i = 0; $i < 64; $i++) {
+            $out .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+        return $out;
+    }
+
+    private function vkPkceChallenge(string $verifier): string
+    {
+        $hash = hash('sha256', $verifier, true);
+        return rtrim(strtr(base64_encode($hash), '+/', '-_'), '=');
+    }
+
+    /** @param array<string,string> $fields */
+    private function httpPost(string $url, array $fields): string
+    {
+        $body = http_build_query($fields);
         if (function_exists('curl_init')) {
             $ch = curl_init($url);
             curl_setopt_array($ch, [
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_TIMEOUT => 15,
-                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => $body,
+                CURLOPT_HTTPHEADER => ['Content-Type: application/x-www-form-urlencoded'],
             ]);
-            $body = curl_exec($ch);
+            $resp = curl_exec($ch);
             $err = curl_error($ch);
             curl_close($ch);
-            if ($body === false) {
+            if ($resp === false) {
                 throw new RuntimeException('HTTP: ' . $err);
             }
-            return (string)$body;
+            return (string)$resp;
         }
-        $ctx = stream_context_create(['http' => ['timeout' => 15]]);
-        $body = @file_get_contents($url, false, $ctx);
-        if ($body === false) {
-            throw new RuntimeException('HTTP запрос к VK не удался');
+        $ctx = stream_context_create([
+            'http' => [
+                'method' => 'POST',
+                'header' => "Content-Type: application/x-www-form-urlencoded\r\n",
+                'content' => $body,
+                'timeout' => 15,
+            ],
+        ]);
+        $resp = @file_get_contents($url, false, $ctx);
+        if ($resp === false) {
+            throw new RuntimeException('HTTP POST к VK не удался');
         }
-        return $body;
+        return $resp;
     }
 
     private function loginSession(int $userId): void

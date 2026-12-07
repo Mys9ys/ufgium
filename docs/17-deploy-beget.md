@@ -68,14 +68,19 @@ php scripts/migrate.php
 Скрипт накатит `sql/schema.sql` + `users` / `user_id`.  
 Карты/ситуации: если счётчики пустые — залей дамп с локалки или прогони `install.php` там, где есть права на seed (на Beget обычно только миграция схемы).
 
-## 4. Приложение VK (вход на сайте)
-1. [dev.vk.com](https://dev.vk.com) → создать приложение → тип **Веб-сайт**.
-2. Базовый домен: `ufgium.ru`.
-3. Trusted redirect URI: `https://ufgium.ru/api/auth/vk/callback`
-4. Скопируй **ID** и **Защищённый ключ** в `config.local.php`.
-5. Права: достаточно базовых + email (если просишь).
+## 4. Приложение VK ID (вход на сайте)
+Новые приложения из кабинета VK ID **не работают** через старый `oauth.vk.com` (будет `Security Error`).  
+У нас вход идёт через `https://id.vk.ru/authorize` + PKCE.
 
-Без `vk_app_id` кнопка «Войти через VK» на сервере не откроет OAuth (email/пароль всё равно работают).
+1. [id.vk.ru](https://id.vk.ru/about/business/go/) → приложение платформы **Web**.
+2. Базовый домен: `ufgium.ru`.
+3. Доверенный redirect URL: `https://ufgium.ru/api/auth/vk/callback` (точно так).
+4. В `config.local.php`:
+   - `vk_app_id` — ID приложения
+   - `vk_service_token` — **сервисный** ключ доступа (не «защищённый»)
+5. Scope: email (если нужно).
+
+Без `vk_app_id` кнопка VK не откроет OAuth (email/пароль всё равно работают).
 
 ## 5. Проверка с телефона
 1. `https://ufgium.ru/` — экран входа.
