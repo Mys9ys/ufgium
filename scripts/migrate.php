@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app/Db.php';
 require_once dirname(__DIR__) . '/app/Auth.php';
+require_once dirname(__DIR__) . '/app/Bots.php';
 require_once dirname(__DIR__) . '/app/BotStats.php';
 
 $cfg = require dirname(__DIR__) . '/app/config.php';
