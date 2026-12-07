@@ -1,4 +1,4 @@
-# Деплой UFGium на Beget (mytaskb.ru)
+# Деплой UFGium на Beget (ufgium.ru)
 
 ## Что уже в коде
 - Аккаунты: email/пароль + VK ID OAuth (`app/Auth.php`)
@@ -6,7 +6,7 @@
 - Репозиторий: `https://github.com/Mys9ys/ufgium.git`
 
 ## 1. Beget: сайт и БД
-1. Домен **mytaskb.ru** → сайт в панели Beget, корень = каталог сайта (куда клонируем репо).
+1. Домен **ufgium.ru** → сайт в панели Beget, корень = каталог сайта (куда клонируем репо).
 2. PHP **8.1+** (лучше 8.2/8.3).
 3. Создай MySQL БД + пользователя, запомни host/name/user/pass.
 4. Включи HTTPS (Let's Encrypt в панели).
@@ -15,7 +15,7 @@
 В SSH Beget (или «Git» в панели):
 
 ```bash
-cd ~/mytaskb.ru   # или путь к document root
+cd ~/ufgium.ru   # или путь к document root
 git clone https://github.com/Mys9ys/ufgium.git .
 # если каталог не пустой:
 # git init && git remote add origin https://github.com/Mys9ys/ufgium.git && git pull origin main
@@ -44,7 +44,7 @@ return [
         'charset' => 'utf8mb4',
     ],
     'app' => [
-        'app_url' => 'https://mytaskb.ru',
+        'app_url' => 'https://ufgium.ru',
         'vk_app_id' => 12345678,           // ID приложения VK
         'vk_secure_key' => 'секретный_ключ',
     ],
@@ -56,22 +56,22 @@ return [
 
 ## 4. Приложение VK (вход на сайте)
 1. [dev.vk.com](https://dev.vk.com) → создать приложение → тип **Веб-сайт**.
-2. Базовый домен: `mytaskb.ru`.
-3. Trusted redirect URI: `https://mytaskb.ru/api/auth/vk/callback`
+2. Базовый домен: `ufgium.ru`.
+3. Trusted redirect URI: `https://ufgium.ru/api/auth/vk/callback`
 4. Скопируй **ID** и **Защищённый ключ** в `config.local.php`.
 5. Права: достаточно базовых + email (если просишь).
 
 Без `vk_app_id` кнопка «Войти через VK» на сервере не откроет OAuth (email/пароль всё равно работают).
 
 ## 5. Проверка с телефона
-1. `https://mytaskb.ru/` — экран входа.
+1. `https://ufgium.ru/` — экран входа.
 2. Создай аккаунт email **или** «Войти через VK».
 3. Создай катку → открой join-ссылку во втором браузере / инкогнито → войди другим аккаунтом → «За стол».
 
 ## 6. Обновления через git
 
 ```bash
-cd ~/mytaskb.ru
+cd ~/ufgium.ru
 git pull origin main
 ```
 

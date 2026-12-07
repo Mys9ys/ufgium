@@ -4,7 +4,7 @@
 Квиз/настолка с электронным гроссбухом: **браузер + VK Mini Apps** (один веб-клиент).
 
 ## Сейчас
-Локальный MVP: PHP 8.3 + MariaDB `ufgium` — **http://ufgium.loc/** или **http://127.0.0.1:8088/**.
+Прод: **https://ufgium.ru/** · локально: `http://ufgium.loc/` или `http://127.0.0.1:8088/` (PHP 8.3 + MariaDB).
 
 Стек сознательно узкий: веб-UI + PHP API. Аккаунты: **VK ID** + email/пароль ([`docs/17-deploy-beget.md`](docs/17-deploy-beget.md)). Mini App позже подхватит тот же `vk_id` ([`docs/16-vk-mini-app.md`](docs/16-vk-mini-app.md)).
 

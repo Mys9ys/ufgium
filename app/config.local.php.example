@@ -16,7 +16,7 @@ return [
         'charset' => 'utf8mb4',
     ],
     'app' => [
-        'app_url' => 'https://mytaskb.ru',
+        'app_url' => 'https://ufgium.ru',
         /** ID приложения VK (тип «Веб-сайт» / VK ID). */
         'vk_app_id' => 0,
         /** Защищённый ключ приложения VK. */
