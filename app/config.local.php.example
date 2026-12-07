@@ -21,5 +21,7 @@ return [
         'vk_app_id' => 0,
         /** Защищённый ключ приложения VK. */
         'vk_secure_key' => 'CHANGE_ME',
+        /** Одноразовый ключ для https://ufgium.ru/scripts/migrate.php?key=... */
+        'migrate_key' => 'CHANGE_ME',
     ],
 ];

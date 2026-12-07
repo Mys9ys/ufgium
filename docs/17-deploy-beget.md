@@ -5,10 +5,15 @@
 - Секреты: `app/config.local.php` (не в git; образец — `config.local.php.example`)
 - Репозиторий: `https://github.com/Mys9ys/ufgium.git`
 
+## Ошибка `Access denied for user 'root'@'localhost' (using password: NO)`
+
+Сайт ещё читает **локальный** дефолт из `config.php` (root без пароля).  
+На Beget нужен файл **`app/config.local.php`** с реальной БД из панели. Без него VK/почта не заработают.
+
 ## 1. Beget: сайт и БД
 1. Домен **ufgium.ru** → сайт в панели Beget, корень = каталог сайта (куда клонируем репо).
 2. PHP **8.1+** (лучше 8.2/8.3).
-3. Создай MySQL БД + пользователя, запомни host/name/user/pass.
+3. **MySQL → Создать БД** + пользователя, привязать пользователя к БД (все права). Запомни: host (часто `localhost`), имя БД, логин, пароль.
 4. Включи HTTPS (Let's Encrypt в панели).
 
 ## 2. Git на сервере
@@ -51,8 +56,17 @@ return [
 ];
 ```
 
-Таблицы: либо импорт `sql/schema.sql`, либо первый заход на сайт — `Auth`/`BotStats` допишут недостающие колонки.  
-Карты/ситуации: если пусто — прогони локальный `install.php` логику или залей дамп с dev.
+### Миграция таблиц
+После сохранения `config.local.php`:
+
+```bash
+php scripts/migrate.php
+# или в браузере (ключ = migrate_key из config.local.php):
+# https://ufgium.ru/scripts/migrate.php?key=ВАШ_КЛЮЧ
+```
+
+Скрипт накатит `sql/schema.sql` + `users` / `user_id`.  
+Карты/ситуации: если счётчики пустые — залей дамп с локалки или прогони `install.php` там, где есть права на seed (на Beget обычно только миграция схемы).
 
 ## 4. Приложение VK (вход на сайте)
 1. [dev.vk.com](https://dev.vk.com) → создать приложение → тип **Веб-сайт**.
