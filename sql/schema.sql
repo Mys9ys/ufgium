@@ -15,6 +15,18 @@ CREATE TABLE IF NOT EXISTS association_cards (
   KEY idx_pack (pack_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS users (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NULL,
+  password_hash VARCHAR(255) NULL,
+  vk_id BIGINT UNSIGNED NULL,
+  display_name VARCHAR(80) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_login_at DATETIME NULL,
+  UNIQUE KEY uq_users_email (email),
+  UNIQUE KEY uq_users_vk (vk_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS game_sessions (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   code CHAR(6) NOT NULL UNIQUE,
@@ -32,6 +44,7 @@ CREATE TABLE IF NOT EXISTS game_sessions (
 CREATE TABLE IF NOT EXISTS session_players (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   session_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NULL,
   name VARCHAR(80) NOT NULL,
   drink_tag ENUM('blue','steklyshki') NOT NULL,
   token SMALLINT UNSIGNED NOT NULL,
@@ -54,8 +67,65 @@ CREATE TABLE IF NOT EXISTS session_players (
   deposited TINYINT(1) NOT NULL DEFAULT 0,
   is_bot TINYINT(1) NOT NULL DEFAULT 0,
   bot_type VARCHAR(32) NULL,
+  bot_key VARCHAR(64) NULL,
   UNIQUE KEY uq_session_token (session_id, token),
+  KEY idx_sp_user (user_id),
   CONSTRAINT fk_sp_session FOREIGN KEY (session_id) REFERENCES game_sessions(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS bots (
+  bot_key VARCHAR(64) NOT NULL PRIMARY KEY,
+  name VARCHAR(80) NOT NULL,
+  talent VARCHAR(32) NOT NULL,
+  bio VARCHAR(255) NULL,
+  games_played INT UNSIGNED NOT NULL DEFAULT 0,
+  spend_total INT NOT NULL DEFAULT 0,
+  spend_max INT NOT NULL DEFAULT 0,
+  points_total INT NOT NULL DEFAULT 0,
+  debt_total INT NOT NULL DEFAULT 0,
+  loaned_total INT NOT NULL DEFAULT 0,
+  bets_total INT NOT NULL DEFAULT 0,
+  vouchers_bought_total INT NOT NULL DEFAULT 0,
+  cards_bought_total INT NOT NULL DEFAULT 0,
+  payouts_total INT NOT NULL DEFAULT 0,
+  team_games INT UNSIGNED NOT NULL DEFAULT 0,
+  captain_games INT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_bots_spend (spend_total),
+  KEY idx_bots_talent (talent)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS bot_game_results (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  bot_key VARCHAR(64) NOT NULL,
+  session_id INT UNSIGNED NOT NULL,
+  session_code CHAR(6) NOT NULL,
+  player_id INT UNSIGNED NOT NULL,
+  table_size TINYINT UNSIGNED NOT NULL,
+  talent VARCHAR(32) NOT NULL,
+  token SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  rank_spend SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  spend INT NOT NULL DEFAULT 0,
+  balance INT NOT NULL DEFAULT 0,
+  debt INT NOT NULL DEFAULT 0,
+  points_top INT NOT NULL DEFAULT 0,
+  points_volume INT NOT NULL DEFAULT 0,
+  points INT NOT NULL DEFAULT 0,
+  loaned INT NOT NULL DEFAULT 0,
+  bets INT NOT NULL DEFAULT 0,
+  vouchers_bought INT NOT NULL DEFAULT 0,
+  cards_bought INT NOT NULL DEFAULT 0,
+  payouts INT NOT NULL DEFAULT 0,
+  team_fees INT NOT NULL DEFAULT 0,
+  in_team TINYINT(1) NOT NULL DEFAULT 0,
+  was_captain TINYINT(1) NOT NULL DEFAULT 0,
+  team_name VARCHAR(80) NULL,
+  recorded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_bot_session (session_id, bot_key),
+  KEY idx_bgr_bot (bot_key),
+  KEY idx_bgr_session (session_id),
+  CONSTRAINT fk_bgr_bot FOREIGN KEY (bot_key) REFERENCES bots(bot_key) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS player_cards (
@@ -86,6 +156,7 @@ CREATE TABLE IF NOT EXISTS rounds (
   rule_code VARCHAR(64) NULL,
   lay_ends_at DATETIME NULL,
   bet_ends_at DATETIME NULL,
+  settle_ends_at DATETIME NULL,
   UNIQUE KEY uq_round (session_id, number),
   CONSTRAINT fk_r_session FOREIGN KEY (session_id) REFERENCES game_sessions(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

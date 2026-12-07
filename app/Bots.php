@@ -2,142 +2,185 @@
 
 declare(strict_types=1);
 
+/**
+ * Каст и таланты ботов.
+ * Источник пула: data/bots-cast-draft-c50.json (синхронизировано в CAST).
+ * Шкала: 100% / 75% / 50%. Зрителей нет.
+ */
 final class Bots
 {
-    /** Поведение (вероятности действий). */
+    /** @var array<string, array<string, mixed>> */
     public const TYPES = [
-        'bot_shy' => [
-            'name' => 'Скромный одиночка',
-            'lay' => 0.55,
-            'bet' => 0.28,
-            'loan' => 0.05,
-            'voucher' => 0.00,
-            'follow_pile' => 0.15,
-            'p2p' => 0.05,
-            'deposit' => 0.00,
-            'bank_card' => 0.05,
-            'team_create' => 0.00,
-            'team_join' => 0.15,
-        ],
-        'bot_solo_active' => [
-            'name' => 'Активный одиночка',
-            'lay' => 0.90,
-            'bet' => 0.82,
-            'loan' => 0.18,
-            'voucher' => 0.08,
-            'follow_pile' => 0.35,
-            'p2p' => 0.12,
-            'deposit' => 0.10,
-            'bank_card' => 0.18,
-            'team_create' => 0.05,
-            'team_join' => 0.20,
-        ],
-        'bot_leader' => [
-            'name' => 'Активный лидер',
-            'lay' => 0.98,
-            'bet' => 0.95,
-            'loan' => 0.40,
-            'voucher' => 0.12,
-            'follow_pile' => 0.70,
-            'p2p' => 0.25,
-            'deposit' => 0.20,
-            'bank_card' => 0.22,
+        'captain' => [
+            'name' => 'Капитан',
+            'lay' => 1.00,
+            'bet' => 1.00,
+            'loan' => 0.75,
+            /** Покупка векселя у банка (редко — бумаги пугают). */
+            'voucher' => 0.25,
+            /** Выставить свой вексель на витрину (ещё реже карт). */
+            'voucher_auction' => 0.15,
+            'follow_pile' => 0.75,
+            'p2p' => 0.50,
+            'deposit' => 0.50,
+            'bank_card' => 0.50,
+            /** Карты на витрине — основной товар. */
+            'auction_sell' => 0.75,
+            'auction_buy' => 0.50,
             'team_create' => 0.85,
             'team_join' => 0.40,
+            /** Приверженность команде (ставки на своих). 1 − это своеволие. */
+            'team_loyalty' => 1.00,
         ],
-        'bot_team_mid' => [
-            'name' => 'Командный средний',
-            'lay' => 0.88,
-            'bet' => 0.72,
-            'loan' => 0.20,
-            'voucher' => 0.08,
-            'follow_pile' => 0.45,
-            'p2p' => 0.20,
-            'deposit' => 0.08,
-            'bank_card' => 0.12,
-            'team_create' => 0.10,
+        'crew' => [
+            'name' => 'Палубный',
+            'lay' => 0.75,
+            'bet' => 0.75,
+            'loan' => 0.50,
+            'voucher' => 0.25,
+            'voucher_auction' => 0.10,
+            'follow_pile' => 0.75,
+            'p2p' => 0.50,
+            'deposit' => 0.50,
+            'bank_card' => 0.50,
+            'auction_sell' => 0.65,
+            'auction_buy' => 0.50,
+            'team_create' => 0.15,
             'team_join' => 0.90,
+            'team_loyalty' => 0.75,
         ],
-        'bot_team_active' => [
-            'name' => 'Активный командный',
-            'lay' => 0.95,
-            'bet' => 0.88,
-            'loan' => 0.28,
-            'voucher' => 0.10,
-            'follow_pile' => 0.55,
-            'p2p' => 0.30,
-            'deposit' => 0.12,
-            'bank_card' => 0.16,
-            'team_create' => 0.55,
-            'team_join' => 0.85,
+        'broker' => [
+            'name' => 'Маклер',
+            'lay' => 0.75,
+            'bet' => 0.75,
+            'loan' => 1.00,
+            'voucher' => 0.50,
+            'voucher_auction' => 0.25,
+            'follow_pile' => 0.75,
+            'p2p' => 0.75,
+            'deposit' => 0.75,
+            'bank_card' => 0.75,
+            'auction_sell' => 0.90,
+            'auction_buy' => 0.85,
+            'team_create' => 0.25,
+            'team_join' => 0.50,
+            'team_loyalty' => 0.50,
         ],
-        'bot_spectator' => [
-            'name' => 'Пассивный зритель',
-            'lay' => 0.35,
-            'bet' => 0.12,
-            'loan' => 0.00,
-            'voucher' => 0.00,
-            'follow_pile' => 0.05,
-            'p2p' => 0.00,
-            'deposit' => 0.00,
-            'bank_card' => 0.00,
+        'cautious' => [
+            'name' => 'Осторожный',
+            'lay' => 0.50,
+            'bet' => 0.50,
+            'loan' => 0.50,
+            'voucher' => 0.15,
+            'voucher_auction' => 0.05,
+            'follow_pile' => 0.50,
+            'p2p' => 0.50,
+            'deposit' => 0.50,
+            'bank_card' => 0.50,
+            'auction_sell' => 0.40,
+            'auction_buy' => 0.40,
+            'team_create' => 0.05,
+            'team_join' => 0.25,
+            'team_loyalty' => 0.75,
+        ],
+        'grinder' => [
+            'name' => 'Добытчик',
+            'lay' => 1.00,
+            'bet' => 1.00,
+            'loan' => 0.75,
+            'voucher' => 0.25,
+            'voucher_auction' => 0.10,
+            'follow_pile' => 0.75,
+            'p2p' => 0.50,
+            'deposit' => 0.50,
+            'bank_card' => 0.75,
+            'auction_sell' => 0.85,
+            'auction_buy' => 0.75,
             'team_create' => 0.00,
             'team_join' => 0.05,
+            'team_loyalty' => 0.50,
         ],
-        'bot_schemer' => [
-            'name' => 'Махинатор',
-            'lay' => 0.92,
-            'bet' => 0.92,
-            'loan' => 0.55,
-            'voucher' => 0.18,
-            'follow_pile' => 0.80,
-            'p2p' => 0.40,
-            'deposit' => 0.35,
-            'bank_card' => 0.30,
-            'team_create' => 0.25,
-            'team_join' => 0.30,
-        ],
+    ];
+
+    /** Старые id → новые (если в БД остались прошлые катки). */
+    private const LEGACY = [
+        'bot_shy' => 'cautious',
+        'bot_solo_active' => 'grinder',
+        'bot_leader' => 'captain',
+        'bot_team_mid' => 'crew',
+        'bot_team_active' => 'crew',
+        'bot_spectator' => 'cautious',
+        'bot_schemer' => 'broker',
     ];
 
     /**
-     * Каст стола — как подписи на карте сокровищ:
-     * имя — короткое «кто он», поведение = type.
-     * Хватает на стол до 24 + запас.
+     * 50 постоянных персонажей (стиль C).
+     * @var list<array{key:string,name:string,bio:string,type:string}>
      */
     public const CAST = [
-        ['key' => 'fog_cartographer', 'name' => 'Картограф Тумана', 'bio' => 'чертит тропы, сам ходит редко', 'type' => 'bot_shy'],
-        ['key' => 'quiet_cabin', 'name' => 'Юнга Молчанка', 'bio' => 'смотрит с койки, в кучу почти не лезет', 'type' => 'bot_spectator'],
-        ['key' => 'lucky_hook', 'name' => 'Крюк-на-удачу', 'bio' => 'ставит от души, считает пальцами', 'type' => 'bot_solo_active'],
-        ['key' => 'red_bay', 'name' => 'Штурман Красной бухты', 'bio' => 'ведёт троих, сам в авангарде', 'type' => 'bot_leader'],
-        ['key' => 'leaky_purse', 'name' => 'Казначей Дырявый', 'bio' => 'займы, вклады, векселя — его стихия', 'type' => 'bot_schemer'],
-        ['key' => 'echo_mate', 'name' => 'Боцман Эхо', 'bio' => 'идёт за капитаном, редко спорит', 'type' => 'bot_team_mid'],
-        ['key' => 'powder_fox', 'name' => 'Лиса Пороховая', 'bio' => 'быстрая рука, любит горячую кучу', 'type' => 'bot_team_active'],
-        ['key' => 'compass_orphan', 'name' => 'Сирота Компаса', 'bio' => 'один в тумане, карта близко к груди', 'type' => 'bot_shy'],
-        ['key' => 'barrel_king', 'name' => 'Король Бочки', 'bio' => 'громкий, щедрый на ставки', 'type' => 'bot_solo_active'],
-        ['key' => 'ink_parrot', 'name' => 'Попугай Чернильный', 'bio' => 'повторяет чужие ходы с важным видом', 'type' => 'bot_team_mid'],
-        ['key' => 'moon_lender', 'name' => 'Ростовщик Луны', 'bio' => 'даст монету — потом вспомнит', 'type' => 'bot_schemer'],
-        ['key' => 'sail_whisper', 'name' => 'Парус-шёпот', 'bio' => 'почти не высовывается из тени', 'type' => 'bot_spectator'],
-        ['key' => 'grain_captain', 'name' => 'Капитан Зерновой', 'bio' => 'собирает команду до первого выстрела', 'type' => 'bot_leader'],
-        ['key' => 'salt_sister', 'name' => 'Сестра Соли', 'bio' => 'в деле с палубной братией', 'type' => 'bot_team_active'],
-        ['key' => 'cork_gambler', 'name' => 'Пробка-игрок', 'bio' => 'одна монета — и уже в азарте', 'type' => 'bot_solo_active'],
-        ['key' => 'map_mend', 'name' => 'Латка Карт', 'bio' => 'чинит чужие планы, свои прячет', 'type' => 'bot_shy'],
-        ['key' => 'tide_clerk', 'name' => 'Писарь Прилива', 'bio' => 'считает кучи раньше, чем кладёт', 'type' => 'bot_schemer'],
-        ['key' => 'knot_brother', 'name' => 'Брат Узла', 'bio' => 'держится команды, ставка средняя', 'type' => 'bot_team_mid'],
-        ['key' => 'lantern_scout', 'name' => 'Разведчик Фонаря', 'bio' => 'первый на стенде, последний молчит', 'type' => 'bot_solo_active'],
-        ['key' => 'gull_idle', 'name' => 'Чайка Праздная', 'bio' => 'кружит над столом, почти не садится', 'type' => 'bot_spectator'],
-        ['key' => 'anchor_boss', 'name' => 'Якорь-босс', 'bio' => 'тяжёлый голос, тянет за собой стол', 'type' => 'bot_leader'],
-        ['key' => 'rum_twin', 'name' => 'Близнец Рома', 'bio' => 'всегда с кем-то в паре', 'type' => 'bot_team_active'],
-        ['key' => 'silver_fin', 'name' => 'Серебряный Плавник', 'bio' => 'скользкий ход, любит докупку', 'type' => 'bot_schemer'],
-        ['key' => 'dock_mouse', 'name' => 'Мышь Причала', 'bio' => 'маленькая ставка, тихий пас', 'type' => 'bot_shy'],
-        ['key' => 'flag_raiser', 'name' => 'Поднявший Флаг', 'bio' => 'зовёт в команду с первой минуты', 'type' => 'bot_leader'],
-        ['key' => 'deck_echo', 'name' => 'Эхо Палубы', 'bio' => 'подхватывает чужой пыл', 'type' => 'bot_team_mid'],
-        ['key' => 'storm_bet', 'name' => 'Ставка Шторма', 'bio' => 'чем выше куча — тем веселее', 'type' => 'bot_solo_active'],
-        ['key' => 'chest_sleeper', 'name' => 'Сторож Сундука', 'bio' => 'дремлет у банка, редко просыпается', 'type' => 'bot_spectator'],
+        ['key' => 'wet_seal', 'name' => 'Мокрая Печать', 'bio' => 'маклер · витрина и займы', 'type' => 'broker'],
+        ['key' => 'quiet_lift', 'name' => 'Тихий Лифт', 'bio' => 'осторожный · пол активности', 'type' => 'cautious'],
+        ['key' => 'rusty_token', 'name' => 'Ржавый Жетон', 'bio' => 'маклер · крутит лоты', 'type' => 'broker'],
+        ['key' => 'chipped_tray', 'name' => 'Сколотый Лоток', 'bio' => 'маклер · всегда что-то продаёт', 'type' => 'broker'],
+        ['key' => 'crooked_stamp', 'name' => 'Кривой Штамп', 'bio' => 'капитан · тянет набор', 'type' => 'captain'],
+        ['key' => 'sleepy_archive', 'name' => 'Сонный Архив', 'bio' => 'осторожный · экономный ход', 'type' => 'cautious'],
+        ['key' => 'sticky_label', 'name' => 'Липкий Ярлык', 'bio' => 'палубный · со своими', 'type' => 'crew'],
+        ['key' => 'dim_lantern', 'name' => 'Тусклый Фонарь', 'bio' => 'осторожный · без рывков', 'type' => 'cautious'],
+        ['key' => 'leaky_envelope', 'name' => 'Дырявый Конверт', 'bio' => 'добытчик · рука любой ценой', 'type' => 'grinder'],
+        ['key' => 'foreign_pass', 'name' => 'Чужой Пропуск', 'bio' => 'капитан · зовёт в команду', 'type' => 'captain'],
+        ['key' => 'grey_basement', 'name' => 'Серый Подвал', 'bio' => 'осторожный · тихий стол', 'type' => 'cautious'],
+        ['key' => 'night_stamp', 'name' => 'Ночной Штемпель', 'bio' => 'капитан · всегда в деле', 'type' => 'captain'],
+        ['key' => 'boiled_belt', 'name' => 'Вареный Ремень', 'bio' => 'добытчик · соло', 'type' => 'grinder'],
+        ['key' => 'crumpled_form', 'name' => 'Мятый Бланк', 'bio' => 'палубный · входит в звено', 'type' => 'crew'],
+        ['key' => 'cold_safe', 'name' => 'Холодный Сейф', 'bio' => 'капитан · тяжёлый голос', 'type' => 'captain'],
+        ['key' => 'dusty_order', 'name' => 'Пыльный Ордер', 'bio' => 'маклер · бумага и монеты', 'type' => 'broker'],
+        ['key' => 'creaky_box', 'name' => 'Скрипучий Ящик', 'bio' => 'добытчик · не пасует зря', 'type' => 'grinder'],
+        ['key' => 'pale_badge', 'name' => 'Бледный Значок', 'bio' => 'маклер · скупка и сбыт', 'type' => 'broker'],
+        ['key' => 'narrow_hall', 'name' => 'Узкий Коридор', 'bio' => 'палубный · держится команды', 'type' => 'crew'],
+        ['key' => 'deaf_intercom', 'name' => 'Глухой Домофон', 'bio' => 'капитан · собирает троих', 'type' => 'captain'],
+        ['key' => 'damp_threshold', 'name' => 'Сырой Порог', 'bio' => 'палубный · на пороге кучи', 'type' => 'crew'],
+        ['key' => 'cracked_bolt', 'name' => 'Треснутый Засов', 'bio' => 'добытчик · ломает банк', 'type' => 'grinder'],
+        ['key' => 'askew_pocket', 'name' => 'Косой Карман', 'bio' => 'добытчик · карту любой ценой', 'type' => 'grinder'],
+        ['key' => 'long_queue', 'name' => 'Длинная Очередь', 'bio' => 'палубный · ждёт своих', 'type' => 'crew'],
+        ['key' => 'torn_ticket', 'name' => 'Рваный Талон', 'bio' => 'маклер · лоты с рук', 'type' => 'broker'],
+        ['key' => 'fog_copier', 'name' => 'Туманный Копир', 'bio' => 'добытчик · копирует успех', 'type' => 'grinder'],
+        ['key' => 'yellow_sticker', 'name' => 'Жёлтый Стикер', 'bio' => 'палубный · яркий в звене', 'type' => 'crew'],
+        ['key' => 'heavy_lock', 'name' => 'Тяжёлый Замок', 'bio' => 'капитан · якорь стола', 'type' => 'captain'],
+        ['key' => 'dull_protocol', 'name' => 'Скучный Протокол', 'bio' => 'осторожный · по правилам', 'type' => 'cautious'],
+        ['key' => 'warm_xerox', 'name' => 'Тёплый Ксерокс', 'bio' => 'капитан · размножает давление', 'type' => 'captain'],
+        ['key' => 'broken_shelf', 'name' => 'Ломаный Стеллаж', 'bio' => 'добытчик · всё с полки', 'type' => 'grinder'],
+        ['key' => 'sour_kettle', 'name' => 'Кислый Чайник', 'bio' => 'добытчик · кипит на ставках', 'type' => 'grinder'],
+        ['key' => 'dry_marker', 'name' => 'Сухой Фломастер', 'bio' => 'добытчик · пишет расход', 'type' => 'grinder'],
+        ['key' => 'chilly_screen', 'name' => 'Стылый Экран', 'bio' => 'осторожный · смотрит и считает', 'type' => 'cautious'],
+        ['key' => 'stained_desk', 'name' => 'Пятнистый Стол', 'bio' => 'палубный · за общим столом', 'type' => 'crew'],
+        ['key' => 'mute_buzzer', 'name' => 'Немой Гудок', 'bio' => 'осторожный · редко орёт', 'type' => 'cautious'],
+        ['key' => 'skew_numerator', 'name' => 'Сбитый Нумератор', 'bio' => 'капитан · ведёт счёт', 'type' => 'captain'],
+        ['key' => 'empty_stapler', 'name' => 'Пустой Степлер', 'bio' => 'маклер · скрепляет сделки', 'type' => 'broker'],
+        ['key' => 'smoky_calendar', 'name' => 'Дымный Календарь', 'bio' => 'маклер · считает туры', 'type' => 'broker'],
+        ['key' => 'sharp_stapler_gun', 'name' => 'Резкий Скобкострел', 'bio' => 'капитан · бьёт первым', 'type' => 'captain'],
+        ['key' => 'murky_puddle', 'name' => 'Мутная Лужа', 'bio' => 'осторожный · стоит в стороне', 'type' => 'cautious'],
+        ['key' => 'raspy_receiver', 'name' => 'Хриплый Приёмник', 'bio' => 'добытчик · ловит сигнал кучи', 'type' => 'grinder'],
+        ['key' => 'spare_key', 'name' => 'Лишний Ключ', 'bio' => 'маклер · лишний ход на рынке', 'type' => 'broker'],
+        ['key' => 'late_ring', 'name' => 'Поздний Звонок', 'bio' => 'осторожный · входит поздно', 'type' => 'cautious'],
+        ['key' => 'thin_cord', 'name' => 'Тонкий Шнур', 'bio' => 'палубный · тянется к своим', 'type' => 'crew'],
+        ['key' => 'hard_file', 'name' => 'Жёсткий Файлик', 'bio' => 'капитан · жёсткий набор', 'type' => 'captain'],
+        ['key' => 'fresh_inkwell', 'name' => 'Свежий Черниларь', 'bio' => 'палубный · свежая кровь звена', 'type' => 'crew'],
+        ['key' => 'round_seal', 'name' => 'Круглая Пломба', 'bio' => 'палубный · закрывает состав', 'type' => 'crew'],
+        ['key' => 'whisper_calc', 'name' => 'Шепчущий Калькулятор', 'bio' => 'маклер · считает до ставки', 'type' => 'broker'],
+        ['key' => 'stale_punch', 'name' => 'Чёрствый Дырокол', 'bio' => 'осторожный · дырки в плане', 'type' => 'cautious'],
     ];
+
+    public static function normalizeType(string $type): string
+    {
+        if (isset(self::TYPES[$type])) {
+            return $type;
+        }
+        return self::LEGACY[$type] ?? 'cautious';
+    }
 
     public static function rotation(): array
     {
-        return ['bot_shy', 'bot_solo_active', 'bot_leader', 'bot_team_mid', 'bot_team_active', 'bot_spectator', 'bot_schemer'];
+        return ['captain', 'crew', 'broker', 'cautious', 'grinder'];
     }
 
     public static function sandboxTarget(int $humans): int
@@ -153,7 +196,27 @@ final class Bots
 
     public static function profile(string $type): array
     {
-        return self::TYPES[$type] ?? self::TYPES['bot_shy'];
+        $type = self::normalizeType($type);
+        return self::TYPES[$type] ?? self::TYPES['cautious'];
+    }
+
+    /** Не рвутся в команду. */
+    public static function refusesTeams(string $type): bool
+    {
+        $type = self::normalizeType($type);
+        return in_array($type, ['cautious', 'grinder'], true);
+    }
+
+    public static function isCaptainType(string $type): bool
+    {
+        return self::normalizeType($type) === 'captain';
+    }
+
+    /** Типы, которые охотно входят в чужой набор. */
+    public static function likesJoin(string $type): bool
+    {
+        $type = self::normalizeType($type);
+        return in_array($type, ['captain', 'crew', 'broker'], true);
     }
 
     /** Полный каталог для хоста / админа. */
@@ -208,7 +271,6 @@ final class Bots
                 break;
             }
         }
-        // Если каст кончился — добиваем архетипами с суффиксом.
         $i = 1;
         $rot = self::rotation();
         while (count($out) < $need) {
@@ -222,7 +284,7 @@ final class Bots
             $out[] = [
                 'key' => $type . '_' . $i,
                 'name' => $name,
-                'bio' => 'запасной матрос с чужого корабля',
+                'bio' => 'запасной из архива',
                 'type' => $type,
             ];
             $i++;

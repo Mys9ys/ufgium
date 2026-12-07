@@ -6,4 +6,5 @@ sql/_*.php
 Thumbs.db
 .env
 .env.*
+app/config.local.php
 refs/

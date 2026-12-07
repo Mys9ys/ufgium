@@ -118,7 +118,8 @@ if (!$col) {
 $migrateCols = [
     'p2p_given_this_round' => 'TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER voucher_buys_this_round',
     'card_sold_this_round' => 'TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER p2p_given_this_round',
-    'bank_card_this_round' => 'TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER card_sold_this_round',
+    'card_bought_this_round' => 'TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER card_sold_this_round',
+    'bank_card_this_round' => 'TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER card_bought_this_round',
     'voucher_sold_this_round' => 'TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER bank_card_this_round',
     'team_id' => 'INT UNSIGNED NULL AFTER voucher_sold_this_round',
     'deposited' => 'TINYINT(1) NOT NULL DEFAULT 0 AFTER team_id',
@@ -173,5 +174,12 @@ CREATE TABLE IF NOT EXISTS round_acks (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 SQL;
 $root->exec($extraSql);
+
+require_once __DIR__ . '/app/Bots.php';
+require_once __DIR__ . '/app/BotStats.php';
+BotStats::ensureSchema($root);
+BotStats::syncCatalog($root);
+echo "bots catalog: " . $root->query('SELECT COUNT(*) FROM bots')->fetchColumn() . "\n";
+
 echo 'situations: ' . $root->query('SELECT COUNT(*) FROM situation_cards')->fetchColumn() . "\n";
 echo 'cards: ' . $root->query('SELECT COUNT(*) FROM association_cards')->fetchColumn() . "\n";

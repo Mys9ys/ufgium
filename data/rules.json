@@ -1,10 +1,11 @@
 {
   "version": "0.5",
   "meta": {
-    "one_add_per_round_from": 2,
+    "one_add_per_round_from": 3,
     "persistent": true,
     "new_beats_old": true,
     "no_rule_on_round_1": true,
+    "no_rule_on_round_2": true,
     "draw_at": "round_start"
   },
   "base": [
@@ -32,7 +33,7 @@
     { "id": "base_bet_ready", "from_round": 1 },
     { "id": "base_bet_pass", "from_round": 1 },
     { "id": "base_loan_limit_3", "from_round": 1 },
-    { "id": "base_loan_from_r2", "from_round": 2 },
+    { "id": "base_loan_from_r3", "from_round": 3 },
     { "id": "base_loan_per_tour", "from_round": 2 },
     { "id": "base_voucher_buy_per_tour", "from_round": 1 },
     { "id": "base_voucher_bank_shop", "from_round": 1 },
@@ -53,42 +54,59 @@
   ],
   "cards": [
     {
+      "id": "rule_loan_bank_r3",
+      "title": "Вексель у банка",
+      "body": "С этого тура можно занять у банка по пустому векселю. Один займ за тур, в пределах лимита.",
+      "flags": { "loan_bank": true, "from_round": 3 },
+      "live_game": true
+    },
+    {
       "id": "rule_loan_limit_5",
       "title": "Кредитное послабление",
-      "body": "Лимит займа по новым векселям — 5 золотых. Уже взятые не меняются.",
+      "body": "Лимит займа по новым векселям — 5 золотых. Уже взятые не меняются. Продажа векселя банку становится 4 (лимит − 1).",
       "flags": { "new_loan_limit": 5 },
       "live_game": true
     },
     {
       "id": "rule_bet_3_one",
       "title": "Тяжёлая ставка",
-      "body": "Можно поставить до 3 монет на одну карту. Слито в правило дробления.",
-      "flags": { "bet_max_per_slot": 3 },
-      "subsumed_by": "rule_bet_split",
+      "body": "Можно поставить до 3 монет на одну карту. Пока только на одну — без дробления по картам.",
+      "flags": { "bet_max_per_slot": 3, "bet_total_cap": 3 },
       "live_game": true
     },
     {
       "id": "rule_bet_split",
       "title": "Дробный пыл",
-      "body": "Можно ставить на несколько карт: на каждую не больше 3, сумма за тур не больше 3. Например 1+2, 1+1+1 или 3 на одну.",
+      "body": "Можно ставить на несколько карт: на каждую не больше 3, сумма за тур не больше 3. Пока не нажал «Готов» — можно снимать и докидывать (догонка входит сюда). Например 1+2, 1+1+1 или 3 на одну.",
       "flags": { "bet_split": true, "bet_max_per_slot": 3, "bet_total_cap": 3 },
       "cancels": ["base_bet_1"],
+      "absorbs": ["rule_bet_chase"],
       "live_game": true
     },
     {
       "id": "rule_bet_chase",
       "title": "Догонка",
-      "body": "Пока тур не закончен, можно добавлять к ставке. Суммарно не больше 3.",
+      "body": "Слито с «Дробным пылом»: отдельной карточкой не тянем.",
       "flags": { "bet_chase": true },
-      "live_game": null
+      "merged_into": "rule_bet_split",
+      "live_game": false
     },
     {
       "id": "rule_layer_can_vote",
       "title": "Голос выложивших",
-      "body": "Кто выложил карту, тоже может ставить, но не на свою.",
+      "body": "Кто выложил карту, тоже может ставить, но не на свою. В катке уже работает через «Общий стол».",
       "flags": { "layer_can_vote": true },
       "cancels": ["base_layer_no_vote"],
-      "live_game": null
+      "covered_by": "rule_all_can_bet",
+      "live_game": true
+    },
+    {
+      "id": "rule_all_can_bet",
+      "title": "Общий стол",
+      "body": "Ставить могут все игроки — и белые, и красные. На свою карту по-прежнему нельзя.",
+      "flags": { "all_can_bet": true },
+      "cancels": ["base_layer_no_vote"],
+      "live_game": true
     },
     {
       "id": "rule_p2p_loan",
@@ -100,8 +118,8 @@
     {
       "id": "rule_teams_of_3",
       "title": "Три мушкетёра",
-      "body": "Команда из трёх: капитан платит 2, участники по 1 — в банк. Появляется во 2-м или 3-м туре, не со старта.",
-      "flags": { "teams": true, "earliest_round": 2 },
+      "body": "Команда из трёх: капитан платит 2, участники по 1 — в банк. Появляется в 3-м туре, не со старта.",
+      "flags": { "teams": true, "earliest_round": 3 },
       "live_game": true
     },
     {
@@ -121,21 +139,39 @@
     {
       "id": "rule_deposit_5_6",
       "title": "Вклад в банк",
-      "body": "Положи 5 монет в банк. В конце катки вклад вернётся как 6. Не по турам.",
-      "flags": { "deposit_in": 5, "deposit_out": 6, "deposit_at": "session_end" },
+      "body": "Положи 5 монет в банк — раз в тур, каждый тур можно снова. В конце катки каждый вклад вернётся как 6.",
+      "flags": { "deposit_in": 5, "deposit_out": 6, "deposit_at": "session_end", "deposit_per_round": 1 },
       "live_game": true
     },
     {
       "id": "rule_hide_owners",
       "title": "Инкогнито стенда",
       "body": "До итога тура не видно, чья карта. В конце — раскрытие.",
-      "flags": { "hide_owners": true },
-      "live_game": null
+      "flags": { "hide_owners": true, "from_round": 9 },
+      "live_game": true
+    },
+    {
+      "id": "rule_open_table",
+      "title": "Открытый стол",
+      "body": "Карты выкладывают все, ставки делают все. Чья карта на стенде — до итога не видно (инкогнито).",
+      "flags": { "all_can_lay": true, "all_can_bet": true, "hide_owners": true },
+      "live_game": true
+    },
+    {
+      "id": "rule_voucher_p2p",
+      "title": "Вексель с рук",
+      "body": "Вексель можно купить у другого игрока за стоимость возможного займа минус одна монета (при лимите 3 — за 2, при 5 — за 4). Раз в тур, как и покупка векселя у банка.",
+      "flags": {
+        "voucher_p2p": true,
+        "voucher_p2p_price": "loan_limit_minus_1",
+        "voucher_buy_per_round": 1
+      },
+      "live_game": true
     },
     {
       "id": "rule_alt_gender",
       "title": "Другой фильтр",
-      "body": "Вместо красных и белых ходят, например, мальчики и девочки.",
+      "body": "Вместо красных и белых ходят, например, мальчики и девочки. Пока отложено — думаем.",
       "flags": { "alt_filter": "gender" },
       "live_game": false
     }

@@ -5,12 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>UFGium — Департамент странных синих дел</title>
   <link rel="icon" href="/assets/favicon.png" type="image/png" sizes="32x32">
-  <link rel="stylesheet" href="/assets/app.css?v=table35">
+  <link rel="stylesheet" href="/assets/app.css?v=table113">
   <script>
     try { if (localStorage.getItem('ufgium-theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}
   </script>
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js" defer></script>
+  <script src="/assets/vk.js?v=1" defer></script>
 </head>
 <body>
+  <div id="busy" class="busy hide" hidden aria-hidden="true" role="status" aria-live="polite" aria-label="Запрос выполняется">
+    <div class="busy-card">
+      <div class="busy-coins" aria-hidden="true">
+        <span class="busy-coin c1"><i></i></span>
+        <span class="busy-coin c2"><i></i></span>
+        <span class="busy-coin c3"><i></i></span>
+        <span class="busy-coin c4"><i></i></span>
+        <span class="busy-coin c5"><i></i></span>
+        <span class="busy-pile"></span>
+      </div>
+      <p class="busy-label">Монеты в работе…</p>
+    </div>
+  </div>
   <div class="stage">
   <header>
     <button type="button" class="theme" id="theme" aria-label="Светлая или тёмная тема">
@@ -24,7 +39,46 @@
   <div class="wrap">
     <div id="err" class="err"></div>
 
-    <section id="gate" class="card">
+    <section id="account-gate" class="card">
+      <strong>Вход</strong>
+      <p class="muted" style="margin:6px 0 12px;font-size:13px">Сначала аккаунт — потом стол. VK и сайт — один профиль.</p>
+      <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <a class="btn-link" id="auth-vk-btn" href="/api/auth/vk/start">Войти через VK</a>
+        <button type="button" class="ghost" id="auth-logout-btn" hidden>Выйти из аккаунта</button>
+      </div>
+      <p class="muted" id="auth-user-line" style="margin:0 0 12px;font-size:13px" hidden></p>
+      <div id="auth-forms">
+        <div class="row">
+          <div>
+            <label>Email</label>
+            <input id="auth-email" type="email" autocomplete="email" placeholder="you@mail.ru">
+          </div>
+          <div>
+            <label>Пароль</label>
+            <input id="auth-password" type="password" autocomplete="current-password" placeholder="от 6 символов">
+          </div>
+        </div>
+        <div style="margin-top:10px">
+          <label>Имя за столом</label>
+          <input id="auth-name" autocomplete="nickname" placeholder="Как звать (для регистрации)">
+        </div>
+        <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">
+          <button type="button" id="auth-login-btn">Войти по почте</button>
+          <button type="button" class="ghost" id="auth-register-btn">Создать аккаунт</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="gate" class="card hide" hidden>
+      <div id="gate-resume" class="gate-resume hide" hidden>
+        <p class="muted" style="margin:0 0 6px">Катка на этом устройстве</p>
+        <div class="code" id="resume-code">————</div>
+        <p class="muted" id="resume-hint" style="margin-top:8px"></p>
+        <div class="row" style="margin-top:12px">
+          <button type="button" id="resume-btn">Вернуться в катку</button>
+          <button type="button" class="ghost" id="resume-leave">Выйти</button>
+        </div>
+      </div>
       <!-- Хост: создать стол -->
       <div id="gate-host">
         <div class="row">
@@ -32,17 +86,27 @@
             <label>Имя</label>
             <input id="name" placeholder="Как звать за столом">
           </div>
-          <div>
+          <div class="pack-field">
             <label>Колода</label>
-            <select id="pack">
-              <option value="ink-yard">Чернильный Ярд</option>
-              <option value="blue-dossier">Синее досье</option>
-              <option value="balcony-tales">Балконные сказки</option>
-            </select>
+            <div class="pack-row">
+              <select id="pack">
+                <option value="ink-yard">Чернильный Ярд</option>
+                <option value="blue-dossier">Синее досье</option>
+                <option value="balcony-tales">Балконные сказки</option>
+              </select>
+              <button type="button" class="pack-fan" id="pack-fan" aria-label="Показать карты колоды" aria-expanded="false"></button>
+            </div>
+            <div class="pack-peek" id="pack-peek" hidden>
+              <p class="pack-peek-name" id="pack-peek-name"></p>
+              <div class="pack-peek-cards" id="pack-peek-cards"></div>
+            </div>
           </div>
         </div>
         <div class="row" style="margin-top:12px">
           <button id="create">Создать катку</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <a class="btn-link btn-rating" href="/rating.php">Рейтинг ботов · прогон 6/12/18/24</a>
         </div>
         <div class="invite-box" style="margin-top:14px">
           <label>Уже есть код?</label>
@@ -59,7 +123,7 @@
       <div id="gate-guest" class="hide">
         <p class="muted" style="margin:0 0 6px">Тебя пригласили за стол</p>
         <div class="code" id="guest-code-show">————</div>
-        <p class="muted" id="guest-hint" style="margin-top:8px">Введи, как звать сегодня, и жми «За стол».</p>
+        <p class="muted" id="guest-hint" style="margin-top:8px">Ник подставится из аккаунта. Если уже играл с этого устройства — жми «Вернуться в катку» выше.</p>
         <div style="margin-top:12px">
           <label>Как звать сегодня</label>
           <input id="name-guest" placeholder="Ник на этот вечер" autocomplete="nickname">
@@ -74,6 +138,43 @@
     </section>
 
     <section id="game" class="hide">
+      <aside class="play-rail" id="play-rail" aria-label="Быстрые действия" hidden>
+        <div class="rail-round" id="rail-round" title="Тур">—</div>
+        <div class="kit rail-kit" id="kit">
+          <span id="bar-coins"></span>
+          <span id="bar-blank" class="blank hide" title="Вексель"></span>
+        </div>
+        <div class="kit marks rail-marks" id="marks">
+          <span id="side-dot" class="side-dot" title="Сторона"></span>
+          <button type="button" class="drink-toggle steklyshki" id="drink-toggle" title="Стеклышки / синие" aria-label="Рюмка">
+            <svg class="shot" viewBox="0 0 32 32" aria-hidden="true">
+              <path class="bowl" d="M6.2 5.2h19.6L23.2 16.4c-.5 2.7-3.1 4.5-7.2 4.5s-6.7-1.8-7.2-4.5L6.2 5.2z"/>
+              <path class="pour" d="M9.2 10.2h13.6l-1.2 5.1c-.35 1.7-2.2 2.9-5.6 2.9s-5.25-1.2-5.6-2.9l-1.2-5.1z"/>
+              <rect class="stem" x="14.5" y="20.6" width="3" height="3.8" rx=".3"/>
+              <ellipse class="foot" cx="16" cy="25.6" rx="6.4" ry="1.6"/>
+            </svg>
+            <span class="drink-label" id="drink-label">Стеклышки</span>
+          </button>
+          <span class="rail-team-id hide" id="rail-team-id" title="Команда" hidden aria-hidden="true">—</span>
+          <span class="team-plus hide" id="team-plus" hidden aria-hidden="true">+</span>
+        </div>
+        <div class="rail-nav" role="toolbar" aria-label="Разделы">
+          <button type="button" class="rail-btn" id="rail-cards" title="Карты" aria-label="Карты">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4.2" y="5.2" width="10.2" height="13.6" rx="1.4"/><path d="M10.4 3.8h7.2a1.4 1.4 0 0 1 1.4 1.4v12.4"/></g></svg>
+          </button>
+          <button type="button" class="rail-btn" id="rail-bank" title="Банк" aria-label="Банк">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.2 12 5.2l8 5"/><path d="M6.2 10.2v6.4M10 10.2v6.4M14 10.2v6.4M17.8 10.2v6.4"/><path d="M4.2 18.8h15.6"/></g></svg>
+          </button>
+          <button type="button" class="rail-btn" id="rail-rank" title="Рейтинг" aria-label="Рейтинг">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V11"/><path d="M12 19V5"/><path d="M19 19v-7"/></g></svg>
+          </button>
+          <button type="button" class="rail-btn" id="rail-rules" title="Правила" aria-label="Правила">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8v15.4"/><path d="M8 20.8h8"/><path d="M4.2 7.2h15.6"/><path d="M4.2 7.2v1.6c0 2.1 1.3 3.5 3 3.5s3-1.4 3-3.5V7.2"/><path d="M13.8 7.2v1.6c0 2.1 1.3 3.5 3 3.5s3-1.4 3-3.5V7.2"/></g></svg>
+            <span class="rules-alert hide" id="rules-alert" hidden aria-hidden="true">!</span>
+          </button>
+        </div>
+      </aside>
+      <div class="play-main">
       <div class="card">
         <div id="invite-block">
           <div class="invite-head">
@@ -103,27 +204,10 @@
         </div>
         <div class="bar-line">
           <div id="who"></div>
-          <div class="kit" id="kit">
-            <span id="bar-coins"></span>
-            <span id="bar-blank" class="blank hide" title="Бланк векселя"></span>
-          </div>
-          <div class="kit marks" id="marks">
-            <span id="side-dot" class="side-dot"></span>
-            <button type="button" class="drink-toggle steklyshki" id="drink-toggle" title="Стеклышки / синие" aria-label="Рюмка">
-              <svg class="shot" viewBox="0 0 32 32" aria-hidden="true">
-                <path class="bowl" d="M6.2 5.2h19.6L23.2 16.4c-.5 2.7-3.1 4.5-7.2 4.5s-6.7-1.8-7.2-4.5L6.2 5.2z"/>
-                <path class="pour" d="M9.2 10.2h13.6l-1.2 5.1c-.35 1.7-2.2 2.9-5.6 2.9s-5.25-1.2-5.6-2.9l-1.2-5.1z"/>
-                <rect class="stem" x="14.5" y="20.6" width="3" height="3.8" rx=".3"/>
-                <ellipse class="foot" cx="16" cy="25.6" rx="6.4" ry="1.6"/>
-              </svg>
-              <span class="drink-label" id="drink-label">Стеклышки</span>
-            </button>
-            <span class="team-plus hide" id="team-plus" hidden aria-hidden="true">+</span>
-          </div>
           <div class="row" id="host-actions">
             <button id="start-btn">Начать игру</button>
             <button class="ghost" id="bots-btn">Добить ботами</button>
-            <button class="ghost hide" id="bots-tick-btn" type="button" title="Ровно один бот: выкладка или ставка">След. бот</button>
+            <button class="ghost hide" id="bots-tick-btn" type="button" title="Сначала волна команд ботов, потом один ход выкладки/ставки">След. бот</button>
             <button class="danger" id="end-btn" title="Закончить катку"><span class="long">Закончить катку</span><span class="short">Конец</span></button>
           </div>
           <button class="ghost" id="leave" title="Выйти с этого устройства" aria-label="Выйти">
@@ -149,20 +233,43 @@
           </div>
           <div class="card table-card">
             <div class="table-head" id="table-head">
-              <div class="stand-row">
-                <span class="round-bubble" id="round-bubble">Стол</span>
+              <div class="phase-bar" id="phase-bar">
+                <div class="stand-row">
+                  <span class="round-bubble" id="round-bubble">Стол</span>
+                  <span class="phase-label hide" id="phase-label"></span>
+                  <span class="phase-clock hide" id="phase-clock" aria-live="polite">—:—</span>
+                  <div class="stand-seals">
+                    <button type="button" class="rules-seal" id="rank-open" aria-label="Рейтинг" title="Рейтинг">
+                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M5 19V11"/>
+                          <path d="M12 19V5"/>
+                          <path d="M19 19v-7"/>
+                        </g>
+                      </svg>
+                    </button>
+                    <button type="button" class="rules-seal" id="rules-open" aria-label="Правила игры" title="Правила">
+                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 2.8v15.4"/>
+                          <path d="M8 20.8h8"/>
+                          <path d="M4.2 7.2h15.6"/>
+                          <path d="M4.2 7.2v1.6c0 2.1 1.3 3.5 3 3.5s3-1.4 3-3.5V7.2"/>
+                          <path d="M13.8 7.2v1.6c0 2.1 1.3 3.5 3 3.5s3-1.4 3-3.5V7.2"/>
+                        </g>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
                 <div class="side-frame hide" id="side-frame"></div>
-                <button type="button" class="rules-seal" id="rules-open" aria-label="Правила игры">
-                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                    <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 2.8v15.4"/>
-                      <path d="M8 20.8h8"/>
-                      <path d="M4.2 7.2h15.6"/>
-                      <path d="M4.2 7.2v1.6c0 2.1 1.3 3.5 3 3.5s3-1.4 3-3.5V7.2"/>
-                      <path d="M13.8 7.2v1.6c0 2.1 1.3 3.5 3 3.5s3-1.4 3-3.5V7.2"/>
-                    </g>
-                  </svg>
-                </button>
+                <div class="phase-extend hide" id="phase-extend" hidden>
+                  <span class="muted phase-extend-label">Продлить</span>
+                  <button type="button" class="ghost phase-extend-btn" data-extend="60">+1м</button>
+                  <button type="button" class="ghost phase-extend-btn" data-extend="180">+3м</button>
+                  <button type="button" class="ghost phase-extend-btn" data-extend="300">+5м</button>
+                  <button type="button" class="ghost phase-extend-btn" data-extend="600">+10м</button>
+                </div>
+                <div class="phase-toast hide" id="phase-toast" role="status" aria-live="assertive" hidden></div>
               </div>
               <p class="situation-bubble hide" id="situation-bubble"><span id="situation"></span></p>
             </div>
@@ -232,50 +339,69 @@
         </div>
         <div>
           <div class="card" id="econ">
-            <strong>Банк и сделки</strong>
+            <strong>Банк</strong>
             <div class="row" style="margin-top:8px">
               <button class="ghost" id="loan-btn">Займ по векселю</button>
-              <button class="ghost" id="voucher-btn">Купить бланк за 1</button>
-              <button class="ghost" id="voucher-sell-btn">Продать бланк за 1</button>
+              <button class="ghost" id="voucher-btn">Купить вексель за 1</button>
               <button class="ghost hide" id="card-bank-btn">Карта из банка за 1</button>
               <button class="ghost hide" id="deposit-btn">Вклад 5 → 6</button>
-              <button class="ghost" id="redeem-btn">Выкупить векселя</button>
             </div>
-            <div id="deals" class="hide" style="margin-top:10px">
-              <label>Игрок для сделки</label>
-              <select id="deal-player"></select>
-              <div class="row" style="margin-top:8px">
-                <button class="ghost hide" id="p2p-btn">Дать 1 взаймы</button>
-                <button class="ghost hide" id="sell-card-btn">Продать выбранную карту за 1</button>
-              </div>
-              <div class="muted" id="sell-hint"></div>
+            <div class="econ-deposits hide" id="econ-deposits">
+              <div class="econ-redeem-line" aria-hidden="true"></div>
+              <strong class="econ-redeem-title">Вклады</strong>
+              <div class="deposit-list" id="deposit-list"></div>
             </div>
-            <div id="team-box" class="hide" style="margin-top:10px">
-              <strong>Команда</strong>
-              <div class="row" style="margin-top:8px">
-                <input id="team-name" placeholder="Имя команды" style="min-width:140px">
-                <button class="ghost" id="team-create-btn">Создать (капитан)</button>
-              </div>
-              <div class="row" style="margin-top:8px">
-                <button class="ghost" id="team-invite-btn">Пригласить выбранного</button>
-              </div>
-              <div id="invites"></div>
-              <div id="teams-list" class="muted"></div>
+            <div class="econ-redeem" id="econ-redeem">
+              <div class="econ-redeem-line" aria-hidden="true"></div>
+              <strong class="econ-redeem-title">Выкупить векселя</strong>
+              <div class="redeem-list" id="redeem-list"></div>
+              <div class="muted econ-redeem-empty hide" id="redeem-empty">Пока нет векселей с долгом</div>
+            </div>
+            <div class="row hide" id="communique-open-row" style="margin-top:10px">
+              <button type="button" id="communique-open">Коммюнике катки</button>
             </div>
             <div id="debts" class="muted" style="margin-top:8px"></div>
           </div>
-          <div class="card">
-            <strong>Рейтинг</strong>
-            <table>
-              <thead><tr><th>№</th><th>Игрок</th><th>Команда</th><th>Зол.</th><th>Траты</th><th>Баллы</th></tr></thead>
-              <tbody id="players"></tbody>
-            </table>
+          <div class="card hide" id="card-auction">
+            <strong>Аукцион</strong>
+            <p class="muted" id="card-auction-hint" style="margin:4px 0 8px;font-size:12px"></p>
+            <div id="card-auction-list" class="auction-list"></div>
+            <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">
+              <button type="button" class="ghost" id="auction-list-btn">Выставить выбранную карту · 1</button>
+              <button type="button" class="ghost" id="auction-voucher-sell-btn">Выставить вексель · 4</button>
+            </div>
+            <div class="auction-request" id="auction-request">
+              <div class="econ-redeem-line" aria-hidden="true"></div>
+              <label class="auction-request-label" for="auction-mate">Запросить карту у сокомандника</label>
+              <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+                <select id="auction-mate"></select>
+                <button type="button" class="ghost" id="auction-request-btn">Запросить карту</button>
+              </div>
+              <p class="muted" id="auction-request-hint" style="margin:6px 0 0;font-size:12px"></p>
+            </div>
           </div>
-          <div class="card">
+          <div class="card hide" id="team-box">
+            <span id="team-box-role" class="team-box-role muted hide"></span>
+            <div id="invites" class="team-invite-banners"></div>
+            <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+              <strong id="team-box-title">Команда</strong>
+              <button type="button" class="ghost" id="team-open-btn">Набор команды</button>
+            </div>
+            <div id="team-box-summary" class="muted" style="margin-top:6px"></div>
+            <div id="team-box-table-wrap" class="hide" style="margin-top:10px">
+              <table class="team-box-table">
+                <thead><tr><th>№</th><th>Игрок</th><th>Роль</th><th>Монеты</th><th>Траты</th></tr></thead>
+                <tbody id="team-box-members"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card" id="ledger-card">
             <strong>Гроссбух</strong>
-            <div id="ledger"></div>
+            <div class="ledger-tabs" id="ledger-tabs" role="tablist" aria-label="Фильтр гроссбуха"></div>
+            <div id="ledger" class="ledger-list"></div>
           </div>
         </div>
+      </div>
       </div>
     </section>
   </div>
@@ -302,11 +428,162 @@
 
   <div id="bet-confirm-modal" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="bet-confirm-title">
     <div class="modal-card bet-confirm-sheet">
+      <button type="button" class="bet-confirm-close" id="bet-confirm-no" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
       <strong id="bet-confirm-title">Ставка</strong>
-      <p class="muted" id="bet-confirm-text" style="margin:10px 0 14px"></p>
+      <p class="muted" id="bet-confirm-text" style="margin:10px 0 12px"></p>
+      <div class="bet-amt-row" id="bet-amt-row" role="group" aria-label="Поставить"></div>
+    </div>
+  </div>
+
+  <div id="loan-modal" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="loan-modal-title">
+    <div class="modal-card bet-confirm-sheet">
+      <button type="button" class="bet-confirm-close" id="loan-cancel" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+      <strong id="loan-modal-title">Займ по векселю</strong>
+      <p class="muted" id="loan-modal-text" style="margin:10px 0 12px">Можно занять 3 или весь лимит.</p>
+      <div class="bet-amt-row" id="loan-amt-row" role="group" aria-label="Сколько занять"></div>
+    </div>
+  </div>
+
+  <div id="notice-modal" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="notice-title">
+    <div class="modal-card bet-confirm-sheet">
+      <strong id="notice-title">Нельзя</strong>
+      <p class="muted" id="notice-text" style="margin:10px 0 14px"></p>
       <div class="row" style="justify-content:flex-end;gap:8px">
-        <button type="button" class="ghost" id="bet-confirm-no">Отмена</button>
-        <button type="button" id="bet-confirm-yes">Поставить</button>
+        <button type="button" id="notice-ok">Понятно</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="topup-modal" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="topup-title">
+    <div class="modal-card bet-confirm-sheet">
+      <strong id="topup-title">Нужна 1 монетка</strong>
+      <p class="muted" id="topup-text" style="margin:10px 0 14px"></p>
+      <div class="row" style="flex-direction:column;align-items:stretch;gap:8px">
+        <button type="button" id="topup-loan" class="hide">Займ по векселю</button>
+        <button type="button" class="ghost hide" id="topup-voucher">Купить вексель за 1</button>
+        <button type="button" class="ghost" id="topup-cancel">Позже</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="team-modal" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="team-modal-title">
+    <div class="modal-card team-sheet">
+      <button type="button" class="team-modal-close" id="team-close" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="team-sheet-body">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+          <strong id="team-modal-title">Команда</strong>
+        </div>
+        <p class="muted" id="team-modal-hint" style="margin:8px 0 0">Имя → набор → плюс пригласить (до двоих) → «Завершить» в любой момент. Максимум трое; можно меньше. Крестик или плюс при полном наборе — заменить.</p>
+        <div id="team-create-pane" class="hide" style="margin-top:12px">
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <input id="team-name" placeholder="Имя команды" style="min-width:160px;flex:1">
+            <button type="button" id="team-create-btn">Начать набор</button>
+          </div>
+          <div class="muted" id="team-create-cost" style="margin-top:6px"></div>
+        </div>
+        <div id="team-roster" class="team-roster hide" style="margin-top:12px"></div>
+        <div id="team-replace-pane" class="hide" style="margin-top:10px">
+          <div class="muted" id="team-replace-hint">Набор полный — кого выкинуть ради нового?</div>
+          <div id="team-replace-row" class="team-replace-row" style="margin-top:8px"></div>
+        </div>
+        <div id="team-free-label" class="muted team-free-label hide" style="margin-top:14px">Свободные · пригласи двоих</div>
+        <div id="team-free-grid" class="team-free-grid" style="margin-top:10px"></div>
+        <div id="team-finalize-pane" class="hide" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)">
+          <button type="button" id="team-finalize-btn" style="width:100%">Завершить создание · 2 монетки</button>
+          <div class="muted" id="team-finalize-cost" style="margin-top:6px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="communique-modal" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="communique-title">
+    <div class="modal-card rules-sheet communique-sheet">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+        <strong id="communique-title">Игра закончена</strong>
+        <button type="button" class="settle-close" id="communique-close" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="muted" id="communique-lead" style="margin:8px 0 12px">Коммюнике катки — банк, долги, команды, траты.</p>
+      <div id="communique-body" class="communique-body"></div>
+      <div class="row communique-actions" style="margin-top:14px;flex-wrap:wrap;gap:8px">
+        <button type="button" id="communique-dl-md">Скачать .md</button>
+        <button type="button" class="ghost" id="communique-dl-json">Скачать .json</button>
+        <button type="button" class="ghost" id="communique-dl-xls">Скачать Excel</button>
+        <button type="button" class="ghost" id="communique-close-btn">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rank-modal" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="rank-modal-title">
+    <div class="modal-card rules-sheet rank-sheet">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+        <strong id="rank-modal-title">Рейтинг</strong>
+        <button type="button" class="settle-close" id="rank-close" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="rules-tabs" id="rank-tabs" role="tablist">
+        <button type="button" class="rules-tab on" role="tab" id="tab-rank-people" data-rank-tab="people" aria-controls="pane-rank-people" aria-selected="true">Личный</button>
+        <button type="button" class="rules-tab" role="tab" id="tab-rank-teams" data-rank-tab="teams" aria-controls="pane-rank-teams" aria-selected="false">Команды</button>
+      </div>
+      <div id="pane-rank-people" class="rules-pane" role="tabpanel" aria-labelledby="tab-rank-people">
+        <div class="rank-scroll">
+          <table>
+            <thead><tr>
+              <th>№</th>
+              <th class="rank-marks-h" title="Метка и департамент" aria-label="Метка и департамент"></th>
+              <th class="rank-coin-h" title="Монеты"><span class="rank-th-coin" aria-hidden="true"></span><span class="sr-only">Монеты</span></th>
+              <th>Долг</th>
+              <th>Траты</th>
+              <th>Баллы</th>
+            </tr></thead>
+            <tbody id="players"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="pane-rank-teams" class="rules-pane hide" role="tabpanel" aria-labelledby="tab-rank-teams" hidden>
+        <div class="rank-scroll">
+          <div class="team-rank-block">
+            <div class="muted team-rank-label">Команды стола · набор и собранные</div>
+            <table>
+              <thead><tr>
+                <th>Команда</th><th>Состав</th><th>Траты</th>
+                <th class="rank-coin-h" title="Монеты"><span class="rank-th-coin" aria-hidden="true"></span></th>
+                <th>Долг</th>
+              </tr></thead>
+              <tbody id="rank-squads"></tbody>
+            </table>
+          </div>
+          <div class="team-rank-block" style="margin-top:14px">
+            <div class="muted team-rank-label">Метки · Белые / Красные</div>
+            <table>
+              <thead><tr>
+                <th>Команда</th><th>Игр.</th><th>Траты</th>
+                <th class="rank-coin-h" title="Монеты"><span class="rank-th-coin" aria-hidden="true"></span></th>
+                <th>Долг</th><th>Баллы</th>
+              </tr></thead>
+              <tbody id="rank-sides"></tbody>
+            </table>
+          </div>
+          <div class="team-rank-block" style="margin-top:14px">
+            <div class="muted team-rank-label">Департамент · Синие / Стеклышки</div>
+            <table>
+              <thead><tr>
+                <th>Команда</th><th>Игр.</th><th>Траты</th>
+                <th class="rank-coin-h" title="Монеты"><span class="rank-th-coin" aria-hidden="true"></span></th>
+                <th>Долг</th><th>Баллы</th>
+              </tr></thead>
+              <tbody id="rank-drinks"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -317,15 +594,12 @@
         <strong id="rules-modal-title">Правила</strong>
         <button class="ghost" id="rules-close" type="button">Закрыть</button>
       </div>
-      <div class="rules-tabs" id="rules-tabs" role="tablist">
-        <button type="button" class="rules-tab" role="tab" id="tab-rules-new" data-rules-tab="new" aria-controls="pane-rules-new">Новые</button>
-        <button type="button" class="rules-tab" role="tab" id="tab-rules-base" data-rules-tab="base" aria-controls="pane-rules-base">Стандартные</button>
-      </div>
-      <div id="pane-rules-new" class="rules-pane hide" role="tabpanel" aria-labelledby="tab-rules-new">
-        <p class="muted" id="rules-new-hint" style="margin:0 0 8px">Карточки, которые добавились за эту катку. Новое сильнее старого.</p>
+      <div class="rules-tabs" id="rules-tabs" role="tablist" aria-label="Разделы правил"></div>
+      <div id="pane-rules-rounds" class="rules-pane hide" role="tabpanel">
+        <p class="muted" id="rules-round-hint" style="margin:0 0 8px">Карточки этого тура. Новое сильнее старого.</p>
         <div id="rules-cards"></div>
       </div>
-      <div id="pane-rules-base" class="rules-pane hide" role="tabpanel" aria-labelledby="tab-rules-base">
+      <div id="pane-rules-base" class="rules-pane hide" role="tabpanel">
         <p class="muted" style="margin:0 0 8px">База стола. Действует всю катку, пока карточка не отменит пункт.</p>
         <ol class="rules-base">
           <li>Рассадка: места с 14 подряд, игроков на места — случайно. Чётный — белый, нечётный — красный.</li>
@@ -364,6 +638,13 @@
 
   <script src="/assets/vendor/qrcode.min.js"></script>
   <script src="/assets/vendor/jsQR.js"></script>
-  <script src="/assets/app.js?v=table35"></script>
+  <script src="/assets/app.js?v=table113"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.ufgiumVk && typeof window.ufgiumVk.init === 'function') {
+        window.ufgiumVk.init().catch(function () {});
+      }
+    });
+  </script>
 </body>
 </html>

@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Скопируй в app/config.local.php и заполни под Beget / локалку.
+ * Файл config.local.php в git не коммитится.
+ */
+return [
+    'db' => [
+        'host' => 'localhost',
+        'port' => 3306,
+        'name' => 'ufgium',
+        'user' => 'DB_USER',
+        'pass' => 'DB_PASSWORD',
+        'charset' => 'utf8mb4',
+    ],
+    'app' => [
+        'app_url' => 'https://mytaskb.ru',
+        /** ID приложения VK (тип «Веб-сайт» / VK ID). */
+        'vk_app_id' => 0,
+        /** Защищённый ключ приложения VK. */
+        'vk_secure_key' => 'CHANGE_ME',
+    ],
+];
