@@ -34,6 +34,7 @@ function busyEnd(silent) {
 }
 
 let accountUser = null;
+let setupOpen = false;
 
 const api = (r, body, method = 'POST') => {
   // Фоновый poll state — без прелоадера; клики (POST) — с монетками.
@@ -300,21 +301,39 @@ async function doJoin(code) {
   render();
 }
 
-function paintGateResume() {
-  const box = $('gate-resume');
+function paintHubResume() {
+  const box = $('hub-resume');
+  const actions = $('hub-actions');
   if (!box) return;
   const auth = store.get();
   const show = !state && !!auth?.player_id && !!auth?.secret;
   box.classList.toggle('hide', !show);
   box.hidden = !show;
+  if (actions) actions.classList.toggle('has-resume', show);
   if (!show) return;
   $('resume-code').textContent = auth.code || '————';
   $('resume-hint').textContent = auth.name
     ? `${auth.name} · жми кнопку — без повторного ника`
     : 'Сессия сохранена на устройстве';
-  // Пока есть сохранённая катка — прячем создание/ник, чтобы не путать.
-  $('gate-host')?.classList.add('hide');
-  $('gate-guest')?.classList.add('hide');
+}
+
+function openSetup(mode) {
+  setupOpen = true;
+  showGateMode(mode === 'guest' ? 'guest' : 'host');
+  render();
+  if (mode === 'join') {
+    $('join-code-host')?.focus();
+  }
+}
+
+function closeSetup() {
+  setupOpen = false;
+  pendingJoinCode = null;
+  if ($('join-code')) $('join-code').value = '';
+  if ($('join-code-host')) $('join-code-host').value = '';
+  history.replaceState({}, '', location.pathname);
+  showGateMode('host');
+  render();
 }
 
 function claimSeatFromParams(params) {
@@ -339,6 +358,7 @@ function forceStartScreen() {
   store.clear();
   state = null;
   pendingJoinCode = null;
+  setupOpen = false;
   closeInviteModal();
   showErr('');
   render();
@@ -1753,28 +1773,20 @@ function paintAccountGate() {
   const box = $('account-gate');
   if (!box) return;
   const logged = !!accountUser;
-  const forms = $('auth-forms');
+  const loginPane = $('auth-login-pane');
+  const hubPane = $('account-hub-pane');
   const line = $('auth-user-line');
-  const logoutBtn = $('auth-logout-btn');
-  const vkBtn = $('auth-vk-btn');
-  if (forms) forms.hidden = logged;
-  if (logoutBtn) logoutBtn.hidden = !logged;
-  if (line) {
-    line.hidden = !logged;
-    if (logged) {
-      const via = accountUser.vk_id ? 'VK' : (accountUser.email || 'email');
-      line.textContent = `${accountUser.display_name || 'Игрок'} · ${via}`;
-    }
+  if (loginPane) loginPane.hidden = logged;
+  if (hubPane) hubPane.hidden = !logged;
+  if (line && logged) {
+    const via = accountUser.vk_id ? 'VK' : (accountUser.email || 'email');
+    line.textContent = `${accountUser.display_name || 'Игрок'} · ${via}`;
   }
-  if (vkBtn) {
-    vkBtn.classList.toggle('hide', logged);
-    vkBtn.hidden = logged;
-  }
-  // Имя за столом подставляем из профиля.
   if (logged && accountUser.display_name) {
     if ($('name') && !$('name').value) $('name').value = accountUser.display_name;
     if ($('name-guest') && !$('name-guest').value) $('name-guest').value = accountUser.display_name;
   }
+  paintHubResume();
 }
 
 function render() {
@@ -1784,28 +1796,33 @@ function render() {
   paintAccountGate();
   if (!state) {
     game.classList.add('hide');
-    const needAccount = !accountUser;
-    if (account) {
-      account.classList.toggle('hide', !needAccount && !!store.get()?.player_id && !pendingJoinCode);
-      // Пока нет аккаунта — показываем вход; стол прячем.
-      if (needAccount) {
+    if (!accountUser) {
+      if (account) {
         account.classList.remove('hide');
         account.hidden = false;
-        gate.classList.add('hide');
-        gate.hidden = true;
-        return;
       }
-      account.classList.remove('hide');
-      account.hidden = false;
+      gate.classList.add('hide');
+      gate.hidden = true;
+      return;
     }
-    gate.classList.remove('hide');
-    gate.hidden = false;
-    if (store.get()?.player_id) {
-      paintGateResume();
-    } else {
-      $('gate-resume')?.classList.add('hide');
-      if ($('gate-resume')) $('gate-resume').hidden = true;
+    const hasResume = !!store.get()?.player_id && !!store.get()?.secret;
+    const needGate = !hasResume && (setupOpen || !!pendingJoinCode);
+    if (needGate) {
+      if (account) {
+        account.classList.add('hide');
+        account.hidden = true;
+      }
+      gate.classList.remove('hide');
+      gate.hidden = false;
       showGateMode(pendingJoinCode ? 'guest' : 'host');
+    } else {
+      if (account) {
+        account.classList.remove('hide');
+        account.hidden = false;
+      }
+      gate.classList.add('hide');
+      gate.hidden = true;
+      setupOpen = false;
     }
     return;
   }
@@ -1881,9 +1898,11 @@ function render() {
       if (custom && ![6, 12, 24].includes(target)) custom.value = String(target);
       const now = (players || []).length;
       const needBots = Math.max(0, target - now);
+      const countEl = $('table-size-count');
+      if (countEl) countEl.textContent = `${now} / ${target}`;
       $('table-size-hint').textContent = needBots
-        ? `Цель ${target}. Сейчас ${now}. «Добить ботами» добавит ещё ${needBots}.`
-        : `Цель ${target}. Стол полный (${now}).`;
+        ? `«Добить ботами» добавит ещё ${needBots}.`
+        : 'Стол полный — можно начинать.';
       $('bots-btn').textContent = needBots ? `Добить ботами (+${needBots})` : 'Стол полный';
     }
   }
@@ -1897,7 +1916,7 @@ function render() {
         const meta = p.is_host ? 'хост' : (p.is_bot ? 'бот' : 'игрок');
         return `<div class="lobby-seat${p.id === me.id ? ' me' : ''}"><span class="seat-name">${esc(p.name)}</span><span class="seat-meta">${meta}</span></div>`;
       }).join('');
-      lobbyBox.innerHTML = `<div class="muted">В комнате · ${(players || []).length} / ${session.target_players || '—'}</div><div class="lobby-players">${rows || '<div class="muted">Пока никого</div>'}</div>`;
+      lobbyBox.innerHTML = `<div class="muted">Кто уже за столом</div><div class="lobby-players">${rows || '<div class="muted">Пока никого</div>'}</div>`;
     }
   }
 
@@ -2719,7 +2738,22 @@ document.addEventListener('click', async (e) => {
     if (e.target.id === 'auth-logout-btn') {
       const me = await api('auth/logout', {});
       accountUser = me.user || null;
+      setupOpen = false;
       render();
+      return;
+    }
+    if (e.target.id === 'hub-create-btn') {
+      if (store.get()?.player_id) throw new Error('Сначала выйди из текущей катки');
+      openSetup('host');
+      return;
+    }
+    if (e.target.id === 'hub-join-btn') {
+      if (store.get()?.player_id) throw new Error('Сначала выйди из текущей катки');
+      openSetup('join');
+      return;
+    }
+    if (e.target.id === 'gate-back-btn') {
+      closeSetup();
       return;
     }
     if (e.target.id === 'create') {
@@ -2747,9 +2781,11 @@ document.addEventListener('click', async (e) => {
     }
     if (e.target.id === 'goto-host-btn') {
       pendingJoinCode = null;
+      setupOpen = true;
       history.replaceState({}, '', location.pathname);
       showGateMode('host');
       showErr('');
+      render();
     }
     if (e.target.id === 'scan-qr-guest-btn') {
       await openQrScan();
@@ -2759,12 +2795,12 @@ document.addEventListener('click', async (e) => {
       state = await api('player/drink', authBody({ drink_tag: next }));
       render();
     }
-    if (e.target.id === 'copy-code-btn') {
+    if (e.target.closest('#copy-code-btn')) {
       if (!state?.session?.code) throw new Error('Нет кода комнаты');
       await copyText(state.session.code);
       showErr(`Код ${state.session.code} скопирован`);
     }
-    if (e.target.id === 'share-invite-btn') {
+    if (e.target.closest('#share-invite-btn')) {
       if (!state?.session?.code) throw new Error('Нет кода комнаты');
       const url = joinUrl(state.session.code);
       const text = `UFGium — код ${state.session.code}\n${url}`;
@@ -2775,7 +2811,7 @@ document.addEventListener('click', async (e) => {
         showErr('Ссылка скопирована — вставь в чат');
       }
     }
-    if (e.target.id === 'show-qr-btn') {
+    if (e.target.closest('#show-qr-btn')) {
       if (!state?.session?.code) throw new Error('Нет кода комнаты');
       await openQrShow(state.session.code);
     }

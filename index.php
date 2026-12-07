@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>UFGium — Департамент странных синих дел</title>
   <link rel="icon" href="/assets/favicon.png" type="image/png" sizes="32x32">
-  <link rel="stylesheet" href="/assets/app.css?v=table113">
+  <link rel="stylesheet" href="/assets/app.css?v=table115">
   <script>
     try { if (localStorage.getItem('ufgium-theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}
   </script>
@@ -40,15 +40,12 @@
     <div id="err" class="err"></div>
 
     <section id="account-gate" class="card">
-      <strong>Вход</strong>
-      <p class="muted" style="margin:6px 0 12px;font-size:13px">Сначала аккаунт — потом стол. VK и сайт — один профиль.</p>
-      <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
-        <a class="btn-link" id="auth-vk-btn" href="/api/auth/vk/start">Войти через VK</a>
-        <button type="button" class="ghost" id="auth-logout-btn" hidden>Выйти из аккаунта</button>
-      </div>
-      <p class="muted" id="auth-user-line" style="margin:0 0 12px;font-size:13px" hidden></p>
-      <div id="auth-forms">
-        <div class="row">
+      <div id="auth-login-pane">
+        <h2 class="account-title">Вход</h2>
+        <p class="muted account-lead">Сначала аккаунт — потом стол. VK и сайт — один профиль.</p>
+        <a class="auth-vk" id="auth-vk-btn" href="/api/auth/vk/start">Войти через VK</a>
+        <div class="auth-or" aria-hidden="true"><span>или почта</span></div>
+        <div id="auth-forms" class="auth-forms">
           <div>
             <label>Email</label>
             <input id="auth-email" type="email" autocomplete="email" placeholder="you@mail.ru">
@@ -57,28 +54,40 @@
             <label>Пароль</label>
             <input id="auth-password" type="password" autocomplete="current-password" placeholder="от 6 символов">
           </div>
+          <div>
+            <label>Имя за столом</label>
+            <input id="auth-name" autocomplete="nickname" placeholder="Как звать (для регистрации)">
+          </div>
+          <div class="auth-actions">
+            <button type="button" id="auth-login-btn">Войти по почте</button>
+            <button type="button" class="ghost" id="auth-register-btn">Создать аккаунт</button>
+          </div>
         </div>
-        <div style="margin-top:10px">
-          <label>Имя за столом</label>
-          <input id="auth-name" autocomplete="nickname" placeholder="Как звать (для регистрации)">
+      </div>
+
+      <div id="account-hub-pane" hidden>
+        <h2 class="account-title">Кабинет</h2>
+        <p class="account-user" id="auth-user-line"></p>
+        <div id="hub-resume" class="hub-resume hide" hidden>
+          <p class="muted" style="margin:0 0 6px">Катка на этом устройстве</p>
+          <div class="code" id="resume-code">————</div>
+          <p class="muted" id="resume-hint" style="margin-top:8px"></p>
+          <div class="row" style="margin-top:12px">
+            <button type="button" id="resume-btn">Вернуться в катку</button>
+            <button type="button" class="ghost" id="resume-leave">Выйти из катки</button>
+          </div>
         </div>
-        <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">
-          <button type="button" id="auth-login-btn">Войти по почте</button>
-          <button type="button" class="ghost" id="auth-register-btn">Создать аккаунт</button>
+        <div class="hub-actions" id="hub-actions">
+          <button type="button" id="hub-create-btn">Создать катку</button>
+          <button type="button" class="ghost" id="hub-join-btn">Войти по коду</button>
+          <a class="btn-link btn-rating" href="/rating.php">Рейтинги</a>
+          <button type="button" class="ghost" id="auth-logout-btn">Выйти из аккаунта</button>
         </div>
       </div>
     </section>
 
     <section id="gate" class="card hide" hidden>
-      <div id="gate-resume" class="gate-resume hide" hidden>
-        <p class="muted" style="margin:0 0 6px">Катка на этом устройстве</p>
-        <div class="code" id="resume-code">————</div>
-        <p class="muted" id="resume-hint" style="margin-top:8px"></p>
-        <div class="row" style="margin-top:12px">
-          <button type="button" id="resume-btn">Вернуться в катку</button>
-          <button type="button" class="ghost" id="resume-leave">Выйти</button>
-        </div>
-      </div>
+      <button type="button" class="ghost gate-back" id="gate-back-btn">← В кабинет</button>
       <!-- Хост: создать стол -->
       <div id="gate-host">
         <div class="row">
@@ -104,9 +113,6 @@
         </div>
         <div class="row" style="margin-top:12px">
           <button id="create">Создать катку</button>
-        </div>
-        <div class="row" style="margin-top:10px">
-          <a class="btn-link btn-rating" href="/rating.php">Рейтинг ботов · прогон 6/12/18/24</a>
         </div>
         <div class="invite-box" style="margin-top:14px">
           <label>Уже есть код?</label>
@@ -176,23 +182,35 @@
       </aside>
       <div class="play-main">
       <div class="card">
-        <div id="invite-block">
+        <div id="invite-block" class="invite-tile">
           <div class="invite-head">
-            <div>
-              <div class="muted" style="margin-bottom:4px">Код комнаты</div>
+            <div class="invite-code-wrap">
+              <div class="muted">Код комнаты</div>
               <div class="code" id="code"></div>
             </div>
-            <div class="row invite-actions" id="invite-actions">
-              <button class="ghost" id="copy-code-btn" type="button">Копировать код</button>
-              <button class="ghost" id="share-invite-btn" type="button">Отправить ссылку</button>
-              <button id="show-qr-btn" type="button">QR-код</button>
+            <div class="invite-actions" id="invite-actions">
+              <button type="button" class="invite-ico" id="copy-code-btn" title="Копировать код" aria-label="Копировать код">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="8.2" y="8.2" width="11.2" height="11.2" rx="2"/><path d="M6.4 15.2H5.2A1.8 1.8 0 0 1 3.4 13.4V5.2A1.8 1.8 0 0 1 5.2 3.4h8.2A1.8 1.8 0 0 1 15.2 5.2v1.2"/></g></svg>
+              </button>
+              <button type="button" class="invite-ico" id="share-invite-btn" title="Отправить ссылку" aria-label="Отправить ссылку">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.2" cy="12" r="2.2"/><circle cx="17" cy="6.2" r="2.2"/><circle cx="17" cy="17.8" r="2.2"/><path d="M8.2 11.1 14.8 7.3M8.3 12.9l6.5 3.7"/></g></svg>
+              </button>
+              <button type="button" class="invite-ico on" id="show-qr-btn" title="QR-код" aria-label="QR-код">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 4h6.2v6.2H4zM13.8 4H20v6.2h-6.2zM4 13.8h6.2V20H4z"/><path d="M13.8 13.8h2.4V16H13.8zM18.2 13.8H20V16h-1.8zM13.8 18.2H16V20h-2.2zM17.4 17.4H20V20h-2.6z"/></g></svg>
+              </button>
             </div>
           </div>
-          <div class="muted" id="invite-url" style="margin-top:8px;word-break:break-all"></div>
+          <div class="muted invite-url" id="invite-url"></div>
         </div>
         <div class="muted" id="meta"></div>
-        <div id="table-size-box" class="table-size-box hide" style="margin-top:12px">
-          <div class="muted" style="margin-bottom:6px">Сколько за столом (добить ботами)</div>
+        <div id="table-size-box" class="table-size-box hide">
+          <div class="table-size-head">
+            <div>
+              <div class="muted">За столом</div>
+              <div class="table-size-count" id="table-size-count">— / —</div>
+            </div>
+            <div class="muted table-size-caption">места · добить ботами</div>
+          </div>
           <div class="row" id="table-size-presets">
             <button type="button" class="ghost size-preset" data-size="6">6</button>
             <button type="button" class="ghost size-preset" data-size="12">12</button>
@@ -200,7 +218,7 @@
             <input id="table-size-custom" type="number" min="2" max="24" placeholder="своё" style="width:88px">
             <button type="button" class="ghost" id="table-size-apply">Ок</button>
           </div>
-          <div class="muted" id="table-size-hint" style="margin-top:6px"></div>
+          <div class="muted" id="table-size-hint"></div>
         </div>
         <div class="bar-line">
           <div id="who"></div>
@@ -638,7 +656,7 @@
 
   <script src="/assets/vendor/qrcode.min.js"></script>
   <script src="/assets/vendor/jsQR.js"></script>
-  <script src="/assets/app.js?v=table113"></script>
+  <script src="/assets/app.js?v=table115"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
       if (window.ufgiumVk && typeof window.ufgiumVk.init === 'function') {
